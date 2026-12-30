@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Noto_Emoji } from "next/font/google";
+import { RefreshOnReturn } from "@/components/refresh-on-return";
 import { config } from "@/lib/config";
 import "./globals.css";
 
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="font-sans">
         <div className="mx-auto flex min-h-dvh max-w-lg flex-col pt-[env(safe-area-inset-top)]">
           {children}
+          <RefreshOnReturn />
         </div>
       </body>
     </html>

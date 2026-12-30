@@ -28,7 +28,7 @@ export function listPantry(db: Db, now = new Date()) {
       const short = shortFor && `Not enough for ${shortFor.charAt(0).toLowerCase()}${shortFor.slice(1)}`;
       const useBy = item.useBy && state !== "out" ? useByNote(item.useBy, now) : undefined;
       const note = short ? short + (onList ? " · on your list" : "") : onList ? "On your Shopping list" : useBy;
-      return { id: item.id, name: item.name, emoji: item.emoji, place: item.place, count: item.count, unit: item.count === 1 ? oneOf(item.unit) : item.unit, state, useBy: item.useBy, note };
+      return { id: item.id, name: item.name, emoji: item.emoji, place: item.place, count: item.count, unit: item.count === 1 ? oneOf(item.unit) : item.unit, state, useBy: item.useBy, note, toCheck: item.toCheck };
     });
 }
 
@@ -76,7 +76,7 @@ export function removeItem(db: Tx, id: number) {
   }
   const counted = db.select().from(items).where(eq(items.id, id)).get()!.count !== null;
   db.delete(shopping).where(eq(shopping.itemId, id)).run();
-  db.update(items).set({ inPantry: false, leftover: false, useBy: null, ...(counted ? { count: 0 } : { state: "out" }) }).where(eq(items.id, id)).run();
+  db.update(items).set({ inPantry: false, leftover: false, toCheck: false, useBy: null, ...(counted ? { count: 0 } : { state: "out" }) }).where(eq(items.id, id)).run();
 }
 
 /** How long leftovers keep in the fridge. */
@@ -99,4 +99,9 @@ export function clearEaten(db: Tx) {
   for (const item of db.select().from(items).where(and(eq(items.leftover, true), eq(items.inPantry, true))).all()) {
     if (item.count === 0 || item.state === "out") removeItem(db, item.id);
   }
+}
+
+/** What an assistant added has been looked at: one item, or all of them. */
+export function markChecked(db: Tx, id?: number) {
+  db.update(items).set({ toCheck: false }).where(id === undefined ? eq(items.toCheck, true) : eq(items.id, id)).run();
 }

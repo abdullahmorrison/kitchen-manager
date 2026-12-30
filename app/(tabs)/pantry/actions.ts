@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { PLACES, STATES } from "@/db/schema";
 import { getDb } from "@/lib/db";
 import { KitchenError } from "@/lib/errors";
-import { addItem, editItem, removeItem, type ItemDetails } from "@/lib/pantry";
+import { addItem, editItem, markChecked, removeItem, type ItemDetails } from "@/lib/pantry";
 
 /** Actions can be called with anything, so check it all. */
 function check({ name, place, amount, useBy }: ItemDetails): ItemDetails {
@@ -21,7 +21,13 @@ function check({ name, place, amount, useBy }: ItemDetails): ItemDetails {
 export async function saveItem(id: number | undefined, details: ItemDetails): Promise<string | undefined> {
   const checked = check(details);
   try {
-    getDb().transaction((tx) => (id === undefined ? addItem(tx, checked) : editItem(tx, id, checked)));
+    getDb().transaction((tx) => {
+      if (id === undefined) addItem(tx, checked);
+      else {
+        editItem(tx, id, checked);
+        markChecked(tx, id);
+      }
+    });
   } catch (e) {
     if (e instanceof KitchenError) return e.message;
     throw e;
@@ -31,5 +37,11 @@ export async function saveItem(id: number | undefined, details: ItemDetails): Pr
 
 export async function remove(id: number) {
   getDb().transaction((tx) => removeItem(tx, id));
+  revalidatePath("/", "layout");
+}
+
+/** Everything an assistant added is right. */
+export async function allRight() {
+  markChecked(getDb());
   revalidatePath("/", "layout");
 }

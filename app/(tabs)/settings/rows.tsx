@@ -15,10 +15,16 @@ export function SettingText({ title, text }: { title: string; text: string }) {
 
 export const settingRow = "flex w-full items-center gap-2 border-b border-line py-3 text-left last:border-0";
 
-export function SettingLink({ href, title, text }: { href: string; title: string; text: string }) {
+export function SettingLink({ href, title, text, status }: { href: string; title: string; text: string; status?: string }) {
   return (
     <Link href={href} className={settingRow}>
       <SettingText title={title} text={text} />
+      {status && (
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-gold">
+          <span className="size-1.5 rounded-full bg-current" />
+          {status}
+        </span>
+      )}
       <span className="text-muted">
         <Icon name="chevron-right" size={16} />
       </span>

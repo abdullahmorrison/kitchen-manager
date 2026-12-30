@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { disconnect, newTypedCode, TYPED_MINUTES } from "@/lib/assistant/auth";
 import { getDb, type Tx } from "@/lib/db";
 import { KitchenError } from "@/lib/errors";
 import { addSection, deleteSection, orderSections, renameSection } from "@/lib/sections";
@@ -35,3 +36,7 @@ export const createSection = async (name: string) => attempt((tx) => addSection(
 export const saveSectionName = async (id: number, name: string) => attempt((tx) => renameSection(tx, id, checkName(name)));
 export const removeSection = async (id: number) => attempt((tx) => deleteSection(tx, id));
 export const saveSectionOrder = async (ids: number[]) => attempt((tx) => orderSections(tx, ids));
+
+/** A code to type while connecting an assistant. */
+export const getCode = async () => ({ code: newTypedCode(getDb()), minutes: TYPED_MINUTES });
+export const disconnectAssistant = async (id: number) => attempt((tx) => disconnect(tx, id));

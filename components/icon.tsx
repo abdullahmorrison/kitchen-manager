@@ -5,6 +5,7 @@ export type IconName =
   | "chevron-left"
   | "chevron-right"
   | "clock"
+  | "copy"
   | "gear"
   | "grip"
   | "image"
