@@ -28,8 +28,7 @@ export function Cooking({ dish, servings, steps }: { dish: { id: number; name: s
   const step = steps[index];
   const done = `/dish/${dish.id}/done?servings=${servings}`;
   const timerOf = (s: Step): Timer => timers[s.id] ?? { left: s.timer!.seconds };
-  const press = (s: Step) => {
-    const at = Date.now();
+  const press = (s: Step, at: number) => {
     const timer = timerOf(s);
     setNow(at);
     setTimers({ ...timers, [s.id]: secondsLeft(timer, at) ? toggleTimer(timer, at) : { left: s.timer!.seconds } });
@@ -91,7 +90,7 @@ export function Cooking({ dish, servings, steps }: { dish: { id: number; name: s
                     <button
                       type="button"
                       aria-label={left ? (running ? "Pause timer" : "Start timer") : "Reset timer"}
-                      onClick={() => press(s)}
+                      onClick={() => press(s, Date.now())}
                       className="flex size-12 items-center justify-center rounded-full bg-gold text-paper"
                     >
                       <Icon name={left ? (running ? "pause" : "play") : "x"} size={21} />
