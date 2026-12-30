@@ -2,6 +2,8 @@ export type IconName =
   | "cart"
   | "check"
   | "chevron-left"
+  | "chevron-right"
+  | "clock"
   | "gear"
   | "jar"
   | "minus"
@@ -15,6 +17,7 @@ export type IconName =
   | "sun"
   | "sunrise"
   | "swap"
+  | "trash"
   | "utensils"
   | "x";
 
