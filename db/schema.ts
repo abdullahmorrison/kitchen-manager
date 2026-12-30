@@ -114,6 +114,21 @@ export const stepIngredients = sqliteTable(
   (t) => [primaryKey({ columns: [t.stepId, t.ingredientId] })],
 );
 
+/** Labels to find dishes by, such as "Quick". */
+export const tags = sqliteTable("tags", {
+  id: integer("id").primaryKey(),
+  name: text("name").notNull().unique(),
+});
+
+export const dishTags = sqliteTable(
+  "dish_tags",
+  {
+    dishId: integer("dish_id").notNull().references(() => dishes.id, { onDelete: "cascade" }),
+    tagId: integer("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.dishId, t.tagId] })],
+);
+
 /** The Shopping list. Items land here on their own when they're low or out (lib/shopping.ts). */
 export const shopping = sqliteTable("shopping", {
   itemId: integer("item_id").primaryKey().references(() => items.id, { onDelete: "cascade" }),

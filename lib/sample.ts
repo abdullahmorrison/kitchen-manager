@@ -1,4 +1,5 @@
-import { dishes, ingredients, items, stepIngredients, steps, swapItems, swaps, type Course, type Place, type State } from "@/db/schema";
+import { inArray } from "drizzle-orm";
+import { dishes, dishTags, ingredients, items, stepIngredients, steps, swapItems, swaps, tags, type Course, type Place, type State } from "@/db/schema";
 import { dayOf } from "./dates";
 import type { Db } from "./db";
 import { ensureSections } from "./sections";
@@ -9,7 +10,7 @@ import { syncShopping } from "./shopping";
 type Item = [name: string, emoji: string, place: Place, section: string, cents: number, stock: State | { count: number; unit: string; restock: number }, useByDays?: number];
 type Part = [item: string, quantity: number | null, unit: string, more?: { takes?: number; group?: string; optional?: true; swap?: [item: string, takes?: number][] }];
 type Step = [text: string, uses?: string[], timer?: [label: string, minutes: number]];
-type Dish = { name: string; description: string; course: Course; minutes: number; servings: number; rating?: number; photo?: string; parts: Part[]; steps: Step[] };
+type Dish = { name: string; description: string; course: Course; minutes: number; servings: number; rating?: number; photo?: string; tags?: string[]; parts: Part[]; steps: Step[] };
 
 const ITEMS: Item[] = [
   ["Eggs", "🥚", "fridge", "Dairy and eggs", 499, { count: 3, unit: "eggs", restock: 12 }],
@@ -48,12 +49,12 @@ const ITEMS: Item[] = [
 
 const DISHES: Dish[] = [
   {
-    name: "Overnight oats", description: "Creamy, chilled oats with banana and a warm hint of cinnamon.", course: "breakfast", minutes: 5, servings: 1, rating: 4, photo: "overnight-oats.jpg",
+    name: "Overnight oats", description: "Creamy, chilled oats with banana and a warm hint of cinnamon.", course: "breakfast", minutes: 5, servings: 1, rating: 4, photo: "overnight-oats.jpg", tags: ["Quick", "Meal prep"],
     parts: [["Oats", 50, "g"], ["Milk", 120, "ml"], ["Greek yogurt", 60, "g"], ["Bananas", 1, "", { takes: 1 }], ["Cinnamon", 0.5, "tsp"], ["Honey", 1, "tsp", { optional: true }]],
     steps: [["Stir the oats, milk, yogurt and cinnamon together in a jar.", ["Oats", "Milk", "Greek yogurt", "Cinnamon"]], ["Cover and chill overnight."], ["Slice the banana on top and drizzle with honey.", ["Bananas", "Honey"]]],
   },
   {
-    name: "Spinach omelette", description: "Soft, folded and full of greens.", course: "breakfast", minutes: 15, servings: 1, rating: 4,
+    name: "Spinach omelette", description: "Soft, folded and full of greens.", course: "breakfast", minutes: 15, servings: 1, rating: 4, tags: ["Quick"],
     parts: [["Eggs", 2, "", { takes: 2 }], ["Spinach", 40, "g"], ["Cheddar", 30, "g", { optional: true }], ["Butter", 10, "g"], ["Salt and pepper", null, "to taste"]],
     steps: [["Whisk the eggs with salt and pepper.", ["Eggs", "Salt and pepper"]], ["Melt the butter and wilt the spinach.", ["Butter", "Spinach"]], ["Pour in the eggs. Cook gently until just set.", ["Eggs"], ["Cook", 3]], ["Add the cheddar, fold and serve.", ["Cheddar"]]],
   },
@@ -63,12 +64,12 @@ const DISHES: Dish[] = [
     steps: [["Toast the sourdough.", ["Sourdough"]], ["Mash the avocado with lemon, salt and pepper.", ["Avocados", "Lemons", "Salt and pepper"]], ["Pile it on the toast."]],
   },
   {
-    name: "Turkey chili", description: "Smoky, slow-simmered and deeply warming.", course: "lunch", minutes: 50, servings: 4, rating: 4, photo: "turkey-chili.jpg",
+    name: "Turkey chili", description: "Smoky, slow-simmered and deeply warming.", course: "lunch", minutes: 50, servings: 4, rating: 4, photo: "turkey-chili.jpg", tags: ["Comfort", "Meal prep"],
     parts: [["Chili powder", 2, "tbsp", { group: "Spice mix" }], ["Cumin", 1, "tbsp", { group: "Spice mix" }], ["Ground turkey", 500, "g", { group: "Base" }], ["Onions", 1, "", { takes: 1, group: "Base" }], ["Garlic", 3, "clove", { group: "Base" }], ["Crushed tomatoes", 1, "can", { takes: 1, group: "Cans" }], ["Kidney beans", 1, "can", { takes: 1, group: "Cans", optional: true }]],
     steps: [["Chop the onion and garlic. Soften them in a pot.", ["Onions", "Garlic"], ["Soften", 6]], ["Add the turkey and brown it.", ["Ground turkey"], ["Brown", 8]], ["Stir in the chili powder and cumin.", ["Chili powder", "Cumin"]], ["Add the tomatoes and beans. Let it simmer for 30 minutes.", ["Crushed tomatoes", "Kidney beans"], ["Simmer", 30]]],
   },
   {
-    name: "Lemon garlic chicken", description: "Golden, crispy chicken in a bright lemon butter sauce.", course: "dinner", minutes: 35, servings: 2, rating: 5, photo: "lemon-garlic-chicken.jpg",
+    name: "Lemon garlic chicken", description: "Golden, crispy chicken in a bright lemon butter sauce.", course: "dinner", minutes: 35, servings: 2, rating: 5, photo: "lemon-garlic-chicken.jpg", tags: ["Date night"],
     parts: [["Chicken thighs", 4, "", { takes: 4 }], ["Spinach", 100, "g"], ["Butter", 20, "g"], ["Jasmine rice", 150, "g"], ["Garlic", 4, "clove"], ["Lemons", 1, "", { takes: 1 }], ["Salt and pepper", null, "to taste"]],
     steps: [["Start the rice. Season the chicken and sear it skin side down.", ["Jasmine rice", "Chicken thighs", "Salt and pepper"], ["Sear", 8]], ["Add the garlic, lemon and butter. Let it simmer for 10 minutes.", ["Garlic", "Lemons", "Butter"], ["Simmer", 10]], ["Stir in the spinach until it wilts.", ["Spinach"]], ["Serve over the rice."]],
   },
@@ -83,7 +84,7 @@ const DISHES: Dish[] = [
     steps: [["Heat the oven to 175°C. Whisk the flour, sugar and baking soda.", ["Flour", "Brown sugar", "Baking soda"]], ["Mash the bananas. Melt the butter and beat in the eggs, buttermilk and vanilla.", ["Bananas", "Butter", "Eggs", "Buttermilk", "Vanilla"]], ["Fold the wet into the dry and scrape into a loaf tin. Scatter the walnuts.", ["Walnuts"]], ["Bake until a skewer comes out clean.", [], ["Bake", 55]]],
   },
   {
-    name: "Cocoa mug cake", description: "Warm, gooey and gone in a minute.", course: "treats", minutes: 5, servings: 1, rating: 3,
+    name: "Cocoa mug cake", description: "Warm, gooey and gone in a minute.", course: "treats", minutes: 5, servings: 1, rating: 3, tags: ["Quick", "Comfort"],
     parts: [["Flour", 3, "tbsp"], ["Cocoa powder", 2, "tbsp"], ["Brown sugar", 2, "tbsp"], ["Milk", 4, "tbsp"], ["Butter", 1, "tbsp"]],
     steps: [["Melt the butter in a mug, then stir in everything else.", ["Butter", "Flour", "Cocoa powder", "Brown sugar", "Milk"]], ["Microwave for 1 minute. Let it rest before eating.", [], ["Microwave", 1]]],
   },
@@ -101,8 +102,9 @@ export function loadSample(db: Db, now = new Date()) {
         return [name, tx.insert(items).values({ name, emoji, place, sectionId: sectionIds.get(section), priceCents, useBy, ...kept }).returning().get().id];
       }),
     );
-    for (const { parts, steps: method, ...dish } of DISHES) {
+    for (const { parts, steps: method, tags: labels = [], ...dish } of DISHES) {
       const dishId = tx.insert(dishes).values(dish).returning().get().id;
+      for (const { id: tagId } of labels.length ? tx.select().from(tags).where(inArray(tags.name, labels)).all() : []) tx.insert(dishTags).values({ dishId, tagId }).run();
       const partIds = new Map<string, number>();
       parts.forEach(([item, quantity, unit, { swap, ...more } = {}], position) => {
         const { id } = tx.insert(ingredients).values({ dishId, itemId: itemIds.get(item)!, position, quantity, unit, ...more }).returning().get();
