@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "../db";
-import { acceptTypedCode, disconnect, listAssistants, mayReturnTo, mayUse, newTypedCode, redeemCode, refreshKeys } from "./auth";
+import { acceptTypedCode, disconnect, listAssistants, newTypedCode, recipient, redeemCode, refreshKeys, whoIs } from "./auth";
 
 const NOW = 1_800_000_000_000, MINUTE = 60_000, DAY = 1440 * MINUTE;
 const redirectUri = "https://claude.ai/api/mcp/auth_callback";
@@ -13,11 +13,15 @@ beforeEach(() => {
 });
 const accept = (typed: string, now = NOW) => acceptTypedCode(db, typed, { redirectUri, challenge }, now);
 const connect = () => redeemCode(db, { code: accept(newTypedCode(db, NOW))!, redirectUri, verifier }, NOW)!;
-const works = (key: string, now = NOW) => mayUse(db, `Bearer ${key}`, now);
+const works = (key: string, now = NOW) => whoIs(db, `Bearer ${key}`, now) !== undefined;
 
-it("only answers to Claude or a program on the same computer", () => {
-  expect([redirectUri, "http://localhost:3118/callback", "http://127.0.0.1/callback"].every(mayReturnTo)).toBe(true);
-  expect(["https://claude.ai.evil.example/api/mcp/auth_callback", `${redirectUri}?x=1`, "https://localhost/callback", "http://localhost@evil.example/callback", "http://localhost:1/callback#x", "javascript:alert(1)"].some(mayReturnTo)).toBe(false);
+it("knows who an answer goes to, and won't send it just anywhere", () => {
+  const names = (...uris: string[]) => uris.map((uri) => recipient(uri)?.name);
+  expect(names(redirectUri, "https://oauth-redirect.googleusercontent.com/r/some-project", "https://chatgpt.com/connector/oauth/abc")).toEqual(["Claude", "Gemini", "ChatGPT"]);
+  expect(names("http://localhost:3118/callback", "http://127.0.0.1/oauth/callback", "cursor://anysphere.cursor-mcp/oauth/callback")).toEqual(["Computer app", "Computer app", "cursor"]);
+  // Anyone else is called by their address, so nobody passes for someone they're not.
+  expect(recipient("https://claude.ai.evil.example/api/mcp/auth_callback")).toEqual({ name: "claude.ai.evil.example", known: false });
+  expect(names("http://evil.example/callback", "https://claude.ai@evil.example/", "https://a.example/#x", "javascript://claude.ai/%0aalert(1)", "data:text/html,x", "mailto:a@b.c", "callback", "")).toEqual(Array(8).fill(undefined));
 });
 
 describe("the typed code", () => {
@@ -68,9 +72,10 @@ describe("keys", () => {
     expect(works(keys.access_token, NOW + 61 * MINUTE)).toBe(false);
     const next = refreshKeys(db, keys.refresh_token, NOW + 61 * MINUTE)!;
     expect(works(next.access_token, NOW + 62 * MINUTE)).toBe(true);
-    // The old one works for another minute, for an answer that got lost.
-    expect(refreshKeys(db, keys.refresh_token, NOW + 61.5 * MINUTE)).toBeTruthy();
-    expect(refreshKeys(db, keys.refresh_token, NOW + 63 * MINUTE)).toBeUndefined();
+    // What it's renewed with stays the same, and lasts as long as it's used.
+    expect(next.refresh_token).toBe(keys.refresh_token);
+    expect(refreshKeys(db, keys.refresh_token, NOW + 80 * DAY)).toBeTruthy();
+    expect(refreshKeys(db, keys.refresh_token, NOW + 160 * DAY)).toBeTruthy();
   });
 
   it("stop when they're not used for a long time, or are disconnected", () => {
@@ -84,6 +89,6 @@ describe("keys", () => {
   });
 
   it("are needed", () => {
-    expect([null, "", "Bearer ", "Bearer undefined", "Basic abc"].some((header) => mayUse(db, header))).toBe(false);
+    expect([null, "", "Bearer ", "Bearer undefined", "Basic abc"].some((header) => whoIs(db, header))).toBe(false);
   });
 });

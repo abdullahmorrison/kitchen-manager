@@ -162,9 +162,6 @@ export const assistants = sqliteTable("assistants", {
   accessUntil: integer("access_until").notNull(),
   refreshHash: text("refresh_hash").notNull().unique(),
   refreshUntil: integer("refresh_until").notNull(),
-  /** The key before this one works for a moment longer, in case the new one got lost on its way. */
-  oldRefreshHash: text("old_refresh_hash"),
-  oldRefreshUntil: integer("old_refresh_until"),
   usedAt: integer("used_at").notNull(),
 });
 

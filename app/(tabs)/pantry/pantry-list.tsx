@@ -96,7 +96,7 @@ function ToCheck({ items, onEdit }: { items: PantryItem[]; onEdit: (item: Pantry
   const [saving, start] = useTransition();
   return (
     <section aria-label="Added by your assistant" className="flex flex-col gap-2 rounded-[18px] border border-gold/35 bg-raised px-4 pt-3.5 pb-4">
-      <p className="eyebrow text-gold">Added by Claude · tap to fix</p>
+      <p className="eyebrow text-gold">Added by your assistant · tap to fix</p>
       <ul className="divide-y divide-line">
         {items.map((item) => (
           <ItemRow key={item.id} item={item} note={[PLACE_LABELS[item.place], item.note].filter(Boolean).join(" · ")} onEdit={onEdit} />

@@ -1,4 +1,4 @@
-import { acceptTypedCode, CLIENT_ID, mayReturnTo } from "@/lib/assistant/auth";
+import { acceptTypedCode, CLIENT_ID, recipient } from "@/lib/assistant/auth";
 import { addresses } from "@/lib/assistant/oauth-http";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db";
@@ -37,7 +37,7 @@ type Asked = Partial<Record<(typeof FIELDS)[number], string>>;
 function read(get: (name: string) => unknown): Asked | undefined {
   const asked = Object.fromEntries(FIELDS.flatMap((name) => (typeof get(name) === "string" ? [[name, get(name)]] : []))) as Asked;
   const fine =
-    asked.response_type === "code" && asked.client_id === CLIENT_ID && mayReturnTo(asked.redirect_uri ?? "") &&
+    asked.response_type === "code" && asked.client_id === CLIENT_ID && recipient(asked.redirect_uri ?? "") &&
     asked.code_challenge_method === "S256" && /^[\w-]{43}$/.test(asked.code_challenge ?? "") && (asked.state ?? "").length <= 2000 &&
     (asked.resource === undefined || asked.resource === addresses().mcp);
   return fine ? asked : undefined;
@@ -45,15 +45,17 @@ function read(get: (name: string) => unknown): Asked | undefined {
 
 function askForCode(asked: Asked, wrong = false) {
   const kept = FIELDS.flatMap((name) => (asked[name] === undefined ? [] : [`<input type="hidden" name="${name}" value="${escape(asked[name])}">`])).join("");
-  const who = asked.redirect_uri!.startsWith("https://claude.") ? "Claude" : "A program on this computer";
+  const { name, known } = recipient(asked.redirect_uri!)!;
+  const who = name === "Computer app" ? "A program on this computer" : escape(name);
   return page(`
-    <span class="eyebrow">Connect ${who === "Claude" ? "Claude" : "an app"}</span>
+    <span class="eyebrow">Connect an assistant</span>
     <h1>${escape(config().kitchenName)}</h1>
     <p>${who} will be able to see and change your pantry, shopping list and dishes.</p>
+    ${known ? "" : `<p class="wrong">Only go on if you started this, and know ${who}.</p>`}
     <form method="post" action="/oauth/authorize">${kept}
       <label for="typed">Code</label>
       <input id="typed" name="typed" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required autofocus>
-      ${wrong ? `<p class="wrong" role="alert">That code didn’t work. Get a new one and try again.</p>` : `<p>In the kitchen app, open Settings, then Claude, and tap Get a code.</p>`}
+      ${wrong ? `<p class="wrong" role="alert">That code didn’t work. Get a new one and try again.</p>` : `<p>In the kitchen app, open Settings, then Your assistant, and tap Get a code.</p>`}
       <button>Connect</button>
     </form>`, wrong ? 400 : 200);
 }
@@ -74,6 +76,7 @@ export async function POST(request: Request) {
   if (!code) return askForCode(asked, true);
   const back = new URL(asked.redirect_uri!);
   back.searchParams.set("code", code);
+  back.searchParams.set("iss", addresses().issuer);
   if (asked.state !== undefined) back.searchParams.set("state", asked.state);
   return new Response(null, { status: 303, headers: { Location: back.href, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 }
