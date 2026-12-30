@@ -1,0 +1,1 @@
+ALTER TABLE `items` ADD `leftover` integer DEFAULT false NOT NULL;

@@ -4,6 +4,7 @@ import { dishes, items, shopping } from "@/db/schema";
 import { finishCooking, getSteps, whatYouUsed } from "./cooking";
 import { openDb, type Db } from "./db";
 import { getDish } from "./dishes";
+import { editItem, listPantry } from "./pantry";
 import { loadSample } from "./sample";
 
 let db: Db;
@@ -54,6 +55,20 @@ describe("finishCooking", () => {
     finishCooking(db, dishId("Banana bread"), 8, { states: { [item("Oats").id]: "out" } });
     expect(item("Oats").state).toBe("have");
     expect(getDish(db, dishId("Banana bread"))!.rating).toBe(5);
+  });
+
+  it("keeps leftovers in the fridge until they're eaten", () => {
+    const now = new Date(2027, 0, 5, 12);
+    const chicken = dishId("Lemon garlic chicken");
+    finishCooking(db, chicken, 2, { states: {}, leftovers: 3 }, now);
+    const left = () => listPantry(db, now).find((i) => i.name === "Lemon garlic chicken");
+    expect(left()).toMatchObject({ count: 3, unit: "servings", place: "fridge", useBy: "2027-01-09", state: "have" });
+    // More of it a day later still goes by the older ones.
+    finishCooking(db, chicken, 2, { states: {}, leftovers: 1 }, new Date(2027, 0, 6, 12));
+    expect(left()).toMatchObject({ count: 4, useBy: "2027-01-09" });
+    editItem(db, left()!.id, { name: "Lemon garlic chicken", place: "fridge", amount: { count: 0 }, useBy: null });
+    expect(left()).toBeUndefined();
+    expect(reasons()).not.toHaveProperty("Lemon garlic chicken");
   });
 
   it("changes nothing if the dish is gone", () => {
