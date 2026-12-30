@@ -1,0 +1,12 @@
+# docker compose up -d --build
+# Listens on this machine only; there is no sign-in, so share it over a private network (see README.md).
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORT:-3060}:3000"
+    environment:
+      KITCHEN_NAME: ${KITCHEN_NAME:-My Kitchen}
+      STORE_NAME: ${STORE_NAME:-Safeway}
+      TZ: ${TZ:-UTC}
