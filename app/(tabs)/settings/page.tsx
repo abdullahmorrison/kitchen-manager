@@ -3,19 +3,38 @@ import { PageHeader } from "@/components/page-header";
 import { SectionTitle } from "@/components/section-title";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db";
+import { ensureSections } from "@/lib/sections";
+import { getSetting } from "@/lib/settings";
 import { listTags } from "@/lib/tags";
-import { SettingLink } from "./rows";
+import { AddWhen } from "./add-when";
+import { SettingLink, settingRow, SettingText } from "./rows";
 
 export const metadata: Metadata = { title: "Settings" };
 
+/** "Produce, Bakery, Meat and 6 more" */
+function inShort(names: string[]) {
+  if (names.length <= 4) return names.join(", ") || "No sections yet";
+  return `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
+}
+
 export default function SettingsPage() {
-  const tags = listTags(getDb());
+  const { kitchenName, storeName } = config();
+  const db = getDb();
+  const tags = listTags(db);
   return (
     <div className="flex flex-col gap-3.5">
-      <PageHeader eyebrow={config().kitchenName} title="Settings" />
+      <PageHeader eyebrow={kitchenName} title="Settings" />
       <section>
         <SectionTitle title="Menu" />
         <SettingLink href="/settings/tags" title="Manage tags" text={tags.map((t) => t.name).join(", ") || "None yet"} />
+      </section>
+      <section>
+        <SectionTitle title="Shopping" />
+        <SettingLink href="/settings/aisles" title="Store aisle order" text={`${storeName} · ${inShort(ensureSections(db).map((s) => s.name))}`} />
+        <AddWhen value={getSetting(db, "addWhen")} />
+        <div className={settingRow}>
+          <SettingText title="Low is worked out from your menu" text="Something is low when what’s left isn’t enough for one of your dishes." />
+        </div>
       </section>
     </div>
   );

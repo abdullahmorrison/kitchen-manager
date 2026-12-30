@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { ingredients, items, shopping, swapItems, type Place, type State } from "@/db/schema";
 import { useByNote } from "./dates";
 import type { Db, Tx } from "./db";
+import { KitchenError } from "./errors";
 import { knownFood, unitFor } from "./foods";
 import { findItem } from "./items";
 import { tidyName } from "./names";
@@ -35,9 +36,6 @@ export function listPantry(db: Db, now = new Date()) {
 export type Amount = { count: number; state?: undefined } | { state: State; count?: undefined };
 
 export type ItemDetails = { name: string; place: Place; amount: Amount; useBy: string | null };
-
-/** Something that can't be done, worded for the person who asked. */
-export class KitchenError extends Error {}
 
 const stockOf = (amount: Amount) => (amount.count === undefined ? { count: null, state: amount.state } : { count: amount.count, state: null });
 

@@ -35,11 +35,11 @@ export function Choices<T extends string | number>({ label, options, value, onPi
 export const chip = (on: boolean) => `flex items-center gap-1.25 rounded-full border px-3 py-1.5 text-[0.8125rem] leading-snug ${on ? "border-gold/50 bg-gold-bg font-semibold text-gold" : "border-line font-medium text-soft"}`;
 
 /** Two or three choices side by side in one pill. */
-export function Segmented<T extends string>({ label, options, value, onPick }: { label: string; options: { value: T; label: string }[]; value: T; onPick: (value: T) => void }) {
+export function Segmented<T extends string>({ label, options, value, small, onPick }: { label: string; options: { value: T; label: string }[]; value: T; small?: boolean; onPick: (value: T) => void }) {
   return (
     <span role="radiogroup" aria-label={label} className="flex shrink-0 gap-0.5 rounded-full border border-line p-0.75">
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} onClick={() => onPick(o.value)} className={`rounded-full px-3 py-1.5 text-[0.8125rem] leading-snug ${o.value === value ? "bg-gold-bg font-semibold text-gold" : "font-medium text-muted"}`}>
+        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} onClick={() => onPick(o.value)} className={`rounded-full leading-snug ${small ? "px-2.25 py-1 text-[0.6875rem]" : "px-3 py-1.5 text-[0.8125rem]"} ${o.value === value ? "bg-gold-bg font-semibold text-gold" : "font-medium text-muted"}`}>
           {o.label}
         </button>
       ))}

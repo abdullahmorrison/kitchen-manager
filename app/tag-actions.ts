@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
-import { KitchenError } from "@/lib/pantry";
+import { KitchenError } from "@/lib/errors";
 import { addTag, deleteTag, renameTag, tagDish } from "@/lib/tags";
 
 /** Actions can be called with anything, so check it. */

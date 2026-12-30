@@ -2,7 +2,7 @@ import { and, asc, count, eq } from "drizzle-orm";
 import { dishTags, tags } from "@/db/schema";
 import type { Tx } from "./db";
 import { keyOf, tidyName } from "./names";
-import { KitchenError } from "./pantry";
+import { KitchenError } from "./errors";
 
 export type Tag = { id: number; name: string };
 

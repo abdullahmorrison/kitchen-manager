@@ -6,6 +6,7 @@ export type IconName =
   | "chevron-right"
   | "clock"
   | "gear"
+  | "grip"
   | "image"
   | "jar"
   | "link"

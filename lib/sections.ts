@@ -1,7 +1,9 @@
-import { asc } from "drizzle-orm";
-import { storeSections } from "@/db/schema";
+import { asc, count, eq } from "drizzle-orm";
+import { items, storeSections } from "@/db/schema";
 import type { Tx } from "./db";
 import { knownFood, type Aisle } from "./foods";
+import { keyOf, tidyName } from "./names";
+import { KitchenError } from "./errors";
 
 /** The store a new kitchen starts with. */
 const DEFAULTS = ["Produce", "Bakery", "Meat and seafood", "Dairy and eggs", "Spices and baking", "Canned and dry goods", "Frozen", "Snacks", "Drinks", "Household"];
@@ -43,4 +45,37 @@ export function pickSection(sections: Section[], name: string) {
     if (match) return match.id;
   }
   return null;
+}
+
+/** The sections, with how many things are bought in each. */
+export const countedSections = (db: Tx) =>
+  db.select({ id: storeSections.id, name: storeSections.name, items: count(items.id) }).from(storeSections).leftJoin(items, eq(items.sectionId, storeSections.id)).groupBy(storeSections.id).orderBy(asc(storeSections.position)).all();
+
+function checkFree(db: Tx, name: string, id?: number) {
+  const taken = listSections(db).find((s) => s.id !== id && keyOf(s.name) === keyOf(name));
+  if (taken) throw new KitchenError(`There’s already a section called ${taken.name}.`);
+}
+
+/** Add a section at the end of the walk. */
+export function addSection(db: Tx, name: string) {
+  checkFree(db, name);
+  const last = listSections(db).at(-1)?.position ?? -1;
+  db.insert(storeSections).values({ name: tidyName(name), position: last + 1 }).run();
+}
+
+export function renameSection(db: Tx, id: number, name: string) {
+  checkFree(db, name, id);
+  db.update(storeSections).set({ name: tidyName(name) }).where(eq(storeSections.id, id)).run();
+}
+
+/** Delete a section. What was bought there stays, under Other. */
+export function deleteSection(db: Tx, id: number) {
+  db.delete(storeSections).where(eq(storeSections.id, id)).run();
+}
+
+/** Put the sections in this order. Any that aren't named, like one just added on another phone, go last. */
+export function orderSections(db: Tx, ids: number[]) {
+  const now = listSections(db).map((s) => s.id);
+  const order = [...new Set([...ids.filter((id) => now.includes(id)), ...now])];
+  order.forEach((id, position) => db.update(storeSections).set({ position }).where(eq(storeSections.id, id)).run());
 }

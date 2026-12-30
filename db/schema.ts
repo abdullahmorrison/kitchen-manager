@@ -11,6 +11,12 @@ export type Course = (typeof COURSES)[number];
 export type Place = (typeof PLACES)[number];
 export type State = (typeof STATES)[number];
 
+/** Choices made in Settings. One that was never changed isn't here (lib/settings.ts). */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
 /** Parts of the store, in the order they're walked. */
 export const storeSections = sqliteTable("store_sections", {
   id: integer("id").primaryKey(),
