@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// End-to-end tests in a real browser, against a production build: it's what ships.
+// End-to-end tests in a real browser, against a production build (it's what ships) on a throwaway database.
 const PORT = 3211;
+const DATABASE_PATH = "e2e/.data/test.db";
 
 export default defineConfig({
   testDir: "e2e",
@@ -13,7 +14,7 @@ export default defineConfig({
   projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
   webServer: {
     command: `next build && next start --port ${PORT}`,
-    env: { KITCHEN_NAME: "Test Kitchen", STORE_NAME: "Test Store" },
+    env: { DATABASE_PATH, KITCHEN_NAME: "Test Kitchen", STORE_NAME: "Test Store" },
     url: `http://localhost:${PORT}/menu`,
     timeout: 300_000,
   },

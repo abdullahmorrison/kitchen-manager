@@ -25,6 +25,7 @@ CI runs all of these, plus a Docker build, on every pull request.
 
 - `app/`: pages and server actions, one folder per tab
 - `components/`: pieces shared between pages
+- `db/`: the tables. After changing `schema.ts`, run `npm run db:generate` and commit the migration it writes
 - `lib/`: the rules of the kitchen, as plain functions with a `.test.ts` next to each
 - `e2e/`: browser tests
 
