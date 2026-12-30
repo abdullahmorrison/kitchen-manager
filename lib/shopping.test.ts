@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { dishes, ingredients, items, shopping } from "@/db/schema";
+import { dishes, ingredients, items, shopping, storeSections } from "@/db/schema";
 import { openDb, type Db } from "./db";
-import { allowAgain, checkOff, removeForGood, setSkipped, syncShopping, uncheck } from "./shopping";
+import { allowAgain, checkOff, listShopping, removeForGood, setSkipped, syncShopping, uncheck } from "./shopping";
 
 const EGGS = 1, BUTTER = 2, WALNUTS = 3;
 const TODAY = new Date(2027, 0, 5, 12);
@@ -130,5 +130,23 @@ describe("skipping and removing", () => {
 
   it("says so when the item isn't on the list", () => {
     expect(() => checkOff(db, EGGS)).toThrow("isn’t on the list");
+  });
+});
+
+describe("listShopping", () => {
+  it("follows the store's order, puts things with no section last, and drops yesterday's shopping", () => {
+    db.insert(storeSections).values([{ id: 1, name: "Dairy", position: 1 }, { id: 2, name: "Produce", position: 0 }]).run();
+    db.update(items).set({ sectionId: 1 }).where(eq(items.id, EGGS)).run();
+    db.update(items).set({ sectionId: 2, count: 0 }).where(eq(items.id, WALNUTS)).run();
+    setEggs(0);
+    setButter("low");
+    syncShopping(db, TODAY);
+    checkOff(db, WALNUTS, TODAY);
+    expect(listShopping(db, TODAY).map((s) => [s.section, s.name, s.status, s.state])).toEqual([
+      ["Produce", "Walnuts", "checked", "have"],
+      ["Dairy", "Eggs", "open", "out"],
+      ["Other", "Butter", "open", "low"],
+    ]);
+    expect(listShopping(db, TOMORROW).map((s) => s.name)).toEqual(["Eggs", "Butter"]);
   });
 });

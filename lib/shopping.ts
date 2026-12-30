@@ -1,5 +1,5 @@
-import { and, eq, isNotNull, lt } from "drizzle-orm";
-import { dishes, ingredients, items, shopping } from "@/db/schema";
+import { and, asc, eq, isNotNull, lt } from "drizzle-orm";
+import { dishes, ingredients, items, shopping, storeSections } from "@/db/schema";
 import { dayOf } from "./dates";
 import type { Db } from "./db";
 import { stateOf } from "./stock";
@@ -102,4 +102,30 @@ export function allowAgain(db: Db, itemId: number) {
     tx.update(items).set({ autoAdd: true }).where(eq(items.id, itemId)).run();
     syncShopping(tx);
   });
+}
+
+export type ShoppingEntry = ReturnType<typeof listShopping>[number];
+
+/** The list in the order the store is walked, with things that have no section last. */
+export function listShopping(db: Db, now = new Date()) {
+  const today = dayOf(now);
+  const needs = dishNeeds(db);
+  return db
+    .select()
+    .from(shopping)
+    .innerJoin(items, eq(items.id, shopping.itemId))
+    .leftJoin(storeSections, eq(storeSections.id, items.sectionId))
+    .orderBy(asc(items.name))
+    .all()
+    .filter(({ shopping: s }) => s.status !== "checked" || s.checkedOn === today)
+    .sort((a, b) => (a.store_sections?.position ?? 1e9) - (b.store_sections?.position ?? 1e9))
+    .map(({ shopping: s, items: i, store_sections: section }) => ({
+      itemId: i.id,
+      name: i.name,
+      section: section?.name ?? "Other",
+      status: s.status,
+      reason: s.reason,
+      state: stateOf(i, needs.get(i.id) ?? []).state,
+      priceCents: i.priceCents,
+    }));
 }
