@@ -31,7 +31,7 @@ export function syncShopping(db: Tx, now = new Date()) {
 
   const needs = dishNeeds(db);
   const listed = new Map(db.select().from(shopping).all().map((s) => [s.itemId, s]));
-  for (const item of db.select().from(items).all()) {
+  for (const item of db.select().from(items).where(eq(items.inPantry, true)).all()) {
     const { state, shortFor } = stateOf(item, needs.get(item.id) ?? []);
     const entry = listed.get(item.id);
     if (state === "have") {
