@@ -6,6 +6,8 @@ import type { Tx } from "./db";
 const CHOICES = {
   /** What puts an item on the Shopping list. */
   addWhen: ["low", "out"],
+  /** Whether guests may look at the menu. */
+  guestMode: ["off", "on"],
 } as const;
 
 type Choices = typeof CHOICES;

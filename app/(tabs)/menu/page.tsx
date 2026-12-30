@@ -9,6 +9,8 @@ import { mealtime, type PartOfDay } from "@/lib/clock";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db";
 import { hasDishes, listCourse } from "@/lib/dishes";
+import { door } from "@/lib/doors";
+import { isOpen } from "@/lib/guests";
 import { housePick } from "@/lib/house-pick";
 import { listTags } from "@/lib/tags";
 import { DishRow, FeaturedDish } from "./dish-row";
@@ -20,15 +22,26 @@ const pill = (on: boolean) => `flex shrink-0 items-center gap-1 rounded-full bor
 export default async function MenuPage({ searchParams }: PageProps<"/menu">) {
   const { kitchenName } = config();
   const db = getDb();
+  const guest = door() === "guests";
+  if (!isOpen(db)) {
+    return (
+      <>
+        <PageHeader eyebrow="The menu" title={kitchenName} />
+        <EmptyState art="menu" title="The kitchen is closed" text="Ask whoever’s cooking to turn on Guest mode, then open this again." />
+      </>
+    );
+  }
   if (!hasDishes(db)) {
     return (
       <>
         <PageHeader eyebrow="Your menu" title={kitchenName} />
         <EmptyState art="menu" title="Nothing on the menu yet" text="Add your first dish and it’ll be here, ready whenever you are.">
-          <Link href="/add" className={`${primaryButton} px-6.5`}>
-            <Icon name="plus" size={17} />
-            Add your first dish
-          </Link>
+          {!guest && (
+            <Link href="/add" className={`${primaryButton} px-6.5`}>
+              <Icon name="plus" size={17} />
+              Add your first dish
+            </Link>
+          )}
         </EmptyState>
       </>
     );
@@ -60,9 +73,13 @@ export default async function MenuPage({ searchParams }: PageProps<"/menu">) {
           </p>
           <h1 className="font-wonk text-center text-[1.75rem] leading-tight font-semibold">{kitchenName}</h1>
         </div>
-        <Link href="/add" aria-label="Add a dish" className={goldButton}>
-          <Icon name="plus" size={16} />
-        </Link>
+        {guest ? (
+          <span className="size-9" />
+        ) : (
+          <Link href="/add" aria-label="Add a dish" className={goldButton}>
+            <Icon name="plus" size={16} />
+          </Link>
+        )}
       </header>
       <nav aria-label="Courses" className="flex justify-center gap-4 text-[0.8125rem] capitalize">
         {COURSES.map((c) => (

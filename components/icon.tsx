@@ -17,6 +17,7 @@ export type IconName =
   | "pencil"
   | "play"
   | "plus"
+  | "qr"
   | "search"
   | "sort"
   | "star"

@@ -22,6 +22,10 @@ Then open http://localhost:3000. Settings are environment variables, listed in [
 
 `docker compose up -d --build` serves the app on this machine only, at http://localhost:3060. The app has no sign-in, so don't put it on the public internet: reach it from a phone over a private network. Phones install it only from an HTTPS address, which [Tailscale Serve](https://tailscale.com/kb/1312/serve) provides.
 
+## Letting guests look at the menu
+
+Guests get a door of their own too: it shows the menu and nothing else, can't change anything, and is closed unless Guest mode is on in Settings. Set `GUESTS_ADDRESS=0.0.0.0` and `GUESTS_URL` (such as `http://my-server.local:3070`), then run `docker compose --profile guests up -d --build`. Settings, then Share the app, shows a QR code for it.
+
 ## Connecting an AI assistant
 
 Claude can see and change the kitchen as a custom connector (over [MCP](https://modelcontextprotocol.io)). It connects from the internet, so it gets a door of its own: a second container that serves only the connector and its sign-in, never the app.

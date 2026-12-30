@@ -16,6 +16,8 @@ services:
       KITCHEN_NAME: ${KITCHEN_NAME:-My Kitchen}
       STORE_NAME: ${STORE_NAME:-Safeway}
       SAMPLE_KITCHEN: ${SAMPLE_KITCHEN:-0}
+      APP_URL: ${APP_URL:-}
+      GUESTS_URL: ${GUESTS_URL:-}
       ASSISTANT_URL: ${ASSISTANT_URL:-}
       TZ: ${TZ:-UTC}
     healthcheck:
@@ -23,6 +25,20 @@ services:
       interval: 30s
       start_period: 20s
       start_interval: 1s
+
+  # The menu for guests on the home Wi-Fi, to look at while Guest mode is on in Settings.
+  # docker compose --profile guests up -d
+  guests:
+    <<: *kitchen
+    profiles: [guests]
+    ports:
+      - "${GUESTS_ADDRESS:-127.0.0.1}:${GUESTS_PORT:-3070}:3000"
+    environment:
+      <<: *settings
+      DOOR: guests
+    depends_on:
+      app:
+        condition: service_healthy
 
   # Only what an AI assistant needs, behind its own sign-in. The one part that's meant to be reached from the internet.
   # docker compose --profile assistant up -d

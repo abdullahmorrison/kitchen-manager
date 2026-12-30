@@ -7,6 +7,7 @@ import { Photo } from "@/components/photo";
 import { SectionTitle } from "@/components/section-title";
 import { PLACES } from "@/db/schema";
 import { formatAmount, formatMinutes } from "@/lib/amounts";
+import { door } from "@/lib/doors";
 import type { Dish, DishIngredient } from "@/lib/dishes";
 import { PLACE_TITLES } from "@/lib/places";
 import { getDb } from "@/lib/db";
@@ -56,6 +57,7 @@ function IngredientRow({ ingredient, scale }: { ingredient: DishIngredient; scal
 export default async function DishPage(props: PageProps<"/dish/[id]">) {
   const { dish, servings } = await findDish(props);
   const { by } = await props.searchParams;
+  const guest = door() === "guests";
   const hasGroups = dish.ingredients.some((i) => i.group);
   const byGroup = hasGroups && by !== "place";
   const groups = byGroup
@@ -73,9 +75,11 @@ export default async function DishPage(props: PageProps<"/dish/[id]">) {
           <Link href={`/menu?course=${dish.course}`} aria-label="Back to the menu" className={`flex size-8.5 items-center justify-center rounded-full bg-paper/92 ${dish.photo ? "absolute top-2.5 left-2.5" : "border border-line"}`}>
             <Icon name="chevron-left" size={15} />
           </Link>
-          <Link href={`/dish/${dish.id}/edit`} aria-label="Edit recipe" className="absolute top-2.5 right-2.5 flex size-8.5 items-center justify-center rounded-full bg-paper/92">
-            <Icon name="pencil" size={14} />
-          </Link>
+          {!guest && (
+            <Link href={`/dish/${dish.id}/edit`} aria-label="Edit recipe" className="absolute top-2.5 right-2.5 flex size-8.5 items-center justify-center rounded-full bg-paper/92">
+              <Icon name="pencil" size={14} />
+            </Link>
+          )}
           {dish.photo && dish.readiness.swaps.length > 0 && !dish.readiness.missing.length && (
             <Badge icon="swap" count={dish.readiness.swaps.length} label={`${dish.readiness.swaps.length} swapped`} className="top-4 right-13 bg-gold" />
           )}
@@ -114,7 +118,7 @@ export default async function DishPage(props: PageProps<"/dish/[id]">) {
               <span className="mx-1 h-4 w-px bg-line" />
             </>
           )}
-          <DishTags dishId={dish.id} dishName={dish.name} tags={dish.tags} all={listTags(getDb())} />
+          {!guest && <DishTags dishId={dish.id} dishName={dish.name} tags={dish.tags} all={listTags(getDb())} />}
         </div>
         <nav aria-label="Group ingredients by" className="flex gap-4.5 text-[0.8125rem]">
           {views.map(({ key, label, active }) => {
@@ -140,12 +144,14 @@ export default async function DishPage(props: PageProps<"/dish/[id]">) {
           </section>
         ))}
       </main>
-      <BottomBar>
-        <Link href={`/dish/${dish.id}/cook?servings=${servings}`} className={primaryButton}>
-          <Icon name="steps" size={18} />
-          Cooking mode
-        </Link>
-      </BottomBar>
+      {!guest && (
+        <BottomBar>
+          <Link href={`/dish/${dish.id}/cook?servings=${servings}`} className={primaryButton}>
+            <Icon name="steps" size={18} />
+            Cooking mode
+          </Link>
+        </BottomBar>
+      )}
     </>
   );
 }
