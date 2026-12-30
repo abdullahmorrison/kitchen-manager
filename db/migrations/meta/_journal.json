@@ -71,6 +71,13 @@
       "when": 1798656698317,
       "tag": "0009_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798666346251,
+      "tag": "0010_barcodes",
+      "breakpoints": true
     }
   ]
 }

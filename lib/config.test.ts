@@ -7,7 +7,7 @@ describe("config", () => {
   it("works with nothing set", () => {
     vi.stubEnv("KITCHEN_NAME", undefined);
     vi.stubEnv("STORE_NAME", undefined);
-    expect(config()).toEqual({ kitchenName: "My Kitchen", storeName: "Safeway" });
+    expect(config()).toEqual({ kitchenName: "My Kitchen", storeName: "Safeway", productsUrl: "https://world.openfoodfacts.org" });
   });
 
   it("treats a blank setting as not set", () => {
@@ -18,6 +18,6 @@ describe("config", () => {
   it("uses what's set", () => {
     vi.stubEnv("KITCHEN_NAME", "Sam’s Kitchen");
     vi.stubEnv("STORE_NAME", "Corner Shop");
-    expect(config()).toEqual({ kitchenName: "Sam’s Kitchen", storeName: "Corner Shop" });
+    expect(config()).toEqual({ kitchenName: "Sam’s Kitchen", storeName: "Corner Shop", productsUrl: "https://world.openfoodfacts.org" });
   });
 });

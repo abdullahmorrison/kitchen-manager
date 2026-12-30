@@ -13,7 +13,7 @@ export const ASSISTANT_URL = "http://localhost:3212";
 /** The guests' door. */
 export const GUESTS_URL = "http://localhost:3213";
 
-const TABLES = ["shopping", "dish_tags", "tags", "step_ingredients", "steps", "swap_items", "swaps", "ingredients", "dishes", "items", "store_sections", "settings", "assistants", "connect_codes", "activity"];
+const TABLES = ["shopping", "dish_tags", "tags", "step_ingredients", "steps", "swap_items", "swaps", "ingredients", "dishes", "items", "store_sections", "settings", "assistants", "connect_codes", "activity", "barcodes"];
 
 /** Each test starts with the untouched sample kitchen, or an empty one after `test.use({ sample: false })`. */
 export const test = base.extend<{ sample: boolean; fresh: void }>({

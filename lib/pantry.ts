@@ -1,5 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
-import { ingredients, items, shopping, swapItems, type Place, type State } from "@/db/schema";
+import { barcodes, ingredients, items, shopping, swapItems, type Place, type State } from "@/db/schema";
 import { daysFrom, useByNote } from "./dates";
 import type { Db, Tx } from "./db";
 import { KitchenError } from "./errors";
@@ -63,6 +63,7 @@ export function editItem(db: Tx, id: number, { name, place, amount, useBy }: Ite
   const renamed = title === item.name ? {} : { name: title, emoji: knownFood(title)?.emoji ?? item.emoji, unit: unitFor(title) };
   const unit = item.unit || unitFor(item.name);
   db.update(items).set({ unit, ...renamed, place, useBy, ...stockOf(amount) }).where(eq(items.id, id)).run();
+  if (title !== item.name) db.update(barcodes).set({ name: title }).where(eq(barcodes.name, item.name)).run();
   clearEaten(db);
   syncShopping(db, now);
 }
