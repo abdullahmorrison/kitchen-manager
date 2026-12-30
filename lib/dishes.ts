@@ -1,0 +1,66 @@
+import { asc, eq, inArray } from "drizzle-orm";
+import { dishes, ingredients, items, swapItems, swaps, type Course } from "@/db/schema";
+import type { Db } from "./db";
+import { findPhoto } from "./photos";
+import { dishNeeds, type Tx } from "./shopping";
+import { hasEnough, readiness, stateOf } from "./stock";
+
+export type Dish = ReturnType<typeof loadDishes>[number];
+export type DishIngredient = Dish["ingredients"][number];
+
+const joinNames = (names: string[]) => names.map((n, i) => (i ? n.toLowerCase() : n)).join(" + ");
+
+/** Dishes with their ingredients and whether they can be cooked now. `servings` resizes them. */
+function loadDishes(db: Tx, ids: number[], servings?: number) {
+  const rows = db.select().from(dishes).where(inArray(dishes.id, ids)).orderBy(asc(dishes.id)).all();
+  const parts = db.select().from(ingredients).innerJoin(items, eq(items.id, ingredients.itemId)).where(inArray(ingredients.dishId, ids)).orderBy(asc(ingredients.position)).all();
+  const swapRows = db.select().from(swaps).innerJoin(swapItems, eq(swapItems.swapId, swaps.id)).innerJoin(items, eq(items.id, swapItems.itemId)).orderBy(asc(swaps.id)).all();
+  const swapsFor = Map.groupBy(swapRows, (r) => r.swaps.ingredientId);
+  const needs = dishNeeds(db);
+
+  return rows.map((dish) => {
+    const scale = (servings ?? dish.servings) / dish.servings;
+    const scaled = (takes: number | null) => (takes === null ? null : takes * scale);
+    const own = parts.filter((p) => p.ingredients.dishId === dish.id).map(({ ingredients: ing, items: item }) => {
+      const options = [...Map.groupBy(swapsFor.get(ing.id) ?? [], (r) => r.swaps.id).values()].map((group) => ({
+        name: joinNames(group.map((r) => r.items.name)),
+        needs: group.map((r) => ({ itemId: r.items.id, stock: r.items, takes: scaled(r.swap_items.takes) })),
+      }));
+      const need = { stock: item, takes: scaled(ing.takes) };
+      const enough = hasEnough(need);
+      return {
+        ...ing,
+        ...need,
+        name: item.name,
+        place: item.place,
+        state: stateOf(item, needs.get(item.id) ?? []).state,
+        enough,
+        swaps: options,
+        /** The swap in use, if the ingredient itself has run short. */
+        using: enough || ing.optional ? undefined : options.find((s) => s.needs.every(hasEnough)),
+      };
+    });
+    return { ...dish, photo: findPhoto(dish.photo) && dish.photo, scale, ingredients: own, readiness: readiness(own) };
+  });
+}
+
+/** A Menu section, with what can be cooked now first. */
+export function listCourse(db: Db, course: Course) {
+  const ids = db.select({ id: dishes.id }).from(dishes).where(eq(dishes.course, course)).all().map((d) => d.id);
+  return loadDishes(db, ids).sort((a, b) => Number(a.readiness.missing.length > 0) - Number(b.readiness.missing.length > 0));
+}
+
+export function hasDishes(db: Db) {
+  return db.select({ id: dishes.id }).from(dishes).limit(1).get() !== undefined;
+}
+
+export function getDish(db: Tx, id: number, servings?: number): Dish | undefined {
+  return loadDishes(db, [id], servings)[0];
+}
+
+/** What a dish's readiness comes to in a few words, or nothing when it's simply ready. */
+export function readinessNote({ swaps: used, missing }: Dish["readiness"]) {
+  if (missing.length) return `Needs ${missing[0].toLowerCase()}${missing.length > 1 ? ` + ${missing.length - 1} more` : ""}`;
+  if (used.length === 1) return `${used[0].use} for ${used[0].ingredient.toLowerCase()}`;
+  return used.length ? `Ready with ${used.length} swaps` : undefined;
+}

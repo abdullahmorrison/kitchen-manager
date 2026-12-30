@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { DATABASE_PATH } from "./e2e/helpers";
 
 // End-to-end tests in a real browser, against a production build (it's what ships) on a throwaway database.
 const PORT = 3211;
-const DATABASE_PATH = "e2e/.data/test.db";
 
 export default defineConfig({
   testDir: "e2e",

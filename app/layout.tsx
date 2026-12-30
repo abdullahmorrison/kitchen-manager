@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist } from "next/font/google";
-import { TabBar } from "@/components/tab-bar";
 import { config } from "@/lib/config";
 import "./globals.css";
 
@@ -26,8 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geist.variable} ${fraunces.variable} antialiased`}>
       <body className="font-sans">
         <div className="mx-auto flex min-h-dvh max-w-lg flex-col pt-[env(safe-area-inset-top)]">
-          <main className="flex flex-1 flex-col px-6 pt-1.5 pb-5">{children}</main>
-          <TabBar />
+          {children}
         </div>
       </body>
     </html>
