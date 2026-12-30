@@ -1,8 +1,8 @@
 import { asc, eq, inArray } from "drizzle-orm";
-import { dishes, dishTags, ingredients, items, swapItems, swaps, tags, type Course } from "@/db/schema";
+import { dishes, dishTags, ingredients, items, shopping, swapItems, swaps, tags, type Course } from "@/db/schema";
 import type { Db, Tx } from "./db";
 import { findPhoto } from "./photos";
-import { dishNeeds } from "./shopping";
+import { addByHand, dishNeeds } from "./shopping";
 import { hasEnough, readiness, stateOf } from "./stock";
 
 export type Dish = ReturnType<typeof loadDishes>[number];
@@ -59,6 +59,18 @@ export function hasDishes(db: Db) {
 
 export function getDish(db: Tx, id: number, servings?: number): Dish | undefined {
   return loadDishes(db, [id], servings)[0];
+}
+
+/** What has to be bought for a dish and isn't on the Shopping list yet. */
+export function notOnList(db: Tx, dish: Dish) {
+  const listed = new Set(db.select({ id: shopping.itemId }).from(shopping).where(eq(shopping.status, "open")).all().map((s) => s.id));
+  const short = dish.ingredients.filter((i) => !i.optional && !i.enough && !i.using && !listed.has(i.itemId));
+  return [...new Set(short.map((i) => i.name))];
+}
+
+/** Put what a dish is missing on the Shopping list. */
+export function shopFor(db: Tx, dish: Dish) {
+  for (const name of notOnList(db, dish)) addByHand(db, name, {}, `For ${dish.name.charAt(0).toLowerCase()}${dish.name.slice(1)}`);
 }
 
 /** What a dish's readiness comes to in a few words, or nothing when it's simply ready. */
