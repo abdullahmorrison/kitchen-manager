@@ -15,6 +15,13 @@
       "when": 1798652776416,
       "tag": "0001_in_pantry",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798652935230,
+      "tag": "0002_shopping_by_hand",
+      "breakpoints": true
     }
   ]
 }

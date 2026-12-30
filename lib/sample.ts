@@ -1,6 +1,7 @@
-import { dishes, ingredients, items, stepIngredients, steps, storeSections, swapItems, swaps, type Course, type Place, type State } from "@/db/schema";
+import { dishes, ingredients, items, stepIngredients, steps, swapItems, swaps, type Course, type Place, type State } from "@/db/schema";
 import { dayOf } from "./dates";
 import type { Db } from "./db";
+import { ensureSections } from "./sections";
 import { syncShopping } from "./shopping";
 
 // A made-up kitchen to try the app with, loaded into an empty database when SAMPLE_KITCHEN is on.
@@ -10,41 +11,39 @@ type Part = [item: string, quantity: number | null, unit: string, more?: { takes
 type Step = [text: string, uses?: string[], timer?: [label: string, minutes: number]];
 type Dish = { name: string; description: string; course: Course; minutes: number; servings: number; rating?: number; photo?: string; parts: Part[]; steps: Step[] };
 
-const SECTIONS = ["Produce", "Bakery", "Meat", "Seafood", "Dairy & eggs", "Baking", "Spices", "Canned goods", "Dry goods"];
-
 const ITEMS: Item[] = [
-  ["Eggs", "🥚", "fridge", "Dairy & eggs", 499, { count: 3, unit: "eggs", restock: 12 }],
-  ["Butter", "🧈", "fridge", "Dairy & eggs", 549, "have"],
-  ["Milk", "🥛", "fridge", "Dairy & eggs", 429, "have", 6],
-  ["Buttermilk", "🥛", "fridge", "Dairy & eggs", 299, "out"],
-  ["Greek yogurt", "🥣", "fridge", "Dairy & eggs", 599, "have", 1],
-  ["Cheddar", "🧀", "fridge", "Dairy & eggs", 449, "have", 20],
+  ["Eggs", "🥚", "fridge", "Dairy and eggs", 499, { count: 3, unit: "eggs", restock: 12 }],
+  ["Butter", "🧈", "fridge", "Dairy and eggs", 549, "have"],
+  ["Milk", "🥛", "fridge", "Dairy and eggs", 429, "have", 6],
+  ["Buttermilk", "🥛", "fridge", "Dairy and eggs", 299, "out"],
+  ["Greek yogurt", "🥣", "fridge", "Dairy and eggs", 599, "have", 1],
+  ["Cheddar", "🧀", "fridge", "Dairy and eggs", 449, "have", 20],
   ["Spinach", "🥬", "fridge", "Produce", 299, "have", 2],
-  ["Chicken thighs", "🍗", "fridge", "Meat", 899, { count: 4, unit: "thighs", restock: 6 }, 3],
-  ["Ground turkey", "🍖", "freezer", "Meat", 749, "have"],
-  ["Salmon", "🐟", "freezer", "Seafood", 1299, { count: 0, unit: "fillets", restock: 2 }],
+  ["Chicken thighs", "🍗", "fridge", "Meat and seafood", 899, { count: 4, unit: "thighs", restock: 6 }, 3],
+  ["Ground turkey", "🍖", "freezer", "Meat and seafood", 749, "have"],
+  ["Salmon", "🐟", "freezer", "Meat and seafood", 1299, { count: 0, unit: "fillets", restock: 2 }],
   ["Bananas", "🍌", "counter", "Produce", 149, { count: 4, unit: "bananas", restock: 6 }],
   ["Lemons", "🍋", "counter", "Produce", 199, { count: 2, unit: "lemons", restock: 4 }],
   ["Avocados", "🥑", "counter", "Produce", 250, { count: 0, unit: "avocados", restock: 2 }],
   ["Onions", "🧅", "counter", "Produce", 199, { count: 3, unit: "onions", restock: 4 }],
   ["Garlic", "🧄", "counter", "Produce", 99, "low"],
   ["Sourdough", "🍞", "counter", "Bakery", 599, "have", 4],
-  ["Jasmine rice", "🍚", "shelf", "Dry goods", 699, "have"],
-  ["Oats", "🌾", "shelf", "Dry goods", 399, "have"],
-  ["Flour", "🌾", "shelf", "Baking", 449, "have"],
-  ["Brown sugar", "🍚", "shelf", "Baking", 299, "have"],
-  ["Cocoa powder", "🍫", "shelf", "Baking", 499, "have"],
-  ["Walnuts", "🌰", "shelf", "Baking", 699, "out"],
-  ["Crushed tomatoes", "🥫", "shelf", "Canned goods", 249, { count: 2, unit: "cans", restock: 2 }],
-  ["Kidney beans", "🫘", "shelf", "Canned goods", 129, { count: 1, unit: "cans", restock: 2 }],
-  ["Soy sauce", "🫙", "shelf", "Dry goods", 349, "have"],
-  ["Honey", "🍯", "shelf", "Dry goods", 599, "have"],
-  ["Salt and pepper", "🧂", "spices", "Spices", 399, "have"],
-  ["Cinnamon", "🌿", "spices", "Spices", 299, "have"],
-  ["Chili powder", "🌶️", "spices", "Spices", 329, "have"],
-  ["Cumin", "🌿", "spices", "Spices", 329, "have"],
-  ["Baking soda", "🧂", "spices", "Baking", 129, "have"],
-  ["Vanilla", "🌼", "spices", "Baking", 799, "have"],
+  ["Jasmine rice", "🍚", "shelf", "Canned and dry goods", 699, "have"],
+  ["Oats", "🌾", "shelf", "Canned and dry goods", 399, "have"],
+  ["Flour", "🌾", "shelf", "Spices and baking", 449, "have"],
+  ["Brown sugar", "🍚", "shelf", "Spices and baking", 299, "have"],
+  ["Cocoa powder", "🍫", "shelf", "Spices and baking", 499, "have"],
+  ["Walnuts", "🌰", "shelf", "Spices and baking", 699, "out"],
+  ["Crushed tomatoes", "🥫", "shelf", "Canned and dry goods", 249, { count: 2, unit: "cans", restock: 2 }],
+  ["Kidney beans", "🫘", "shelf", "Canned and dry goods", 129, { count: 1, unit: "cans", restock: 2 }],
+  ["Soy sauce", "🫙", "shelf", "Canned and dry goods", 349, "have"],
+  ["Honey", "🍯", "shelf", "Canned and dry goods", 599, "have"],
+  ["Salt and pepper", "🧂", "spices", "Spices and baking", 399, "have"],
+  ["Cinnamon", "🌿", "spices", "Spices and baking", 299, "have"],
+  ["Chili powder", "🌶️", "spices", "Spices and baking", 329, "have"],
+  ["Cumin", "🌿", "spices", "Spices and baking", 329, "have"],
+  ["Baking soda", "🧂", "spices", "Spices and baking", 129, "have"],
+  ["Vanilla", "🌼", "spices", "Spices and baking", 799, "have"],
 ];
 
 const DISHES: Dish[] = [
@@ -94,7 +93,7 @@ const DISHES: Dish[] = [
 export function loadSample(db: Db, now = new Date()) {
   db.transaction((tx) => {
     if (tx.select().from(items).limit(1).get() || tx.select().from(dishes).limit(1).get()) return;
-    const sectionIds = new Map(SECTIONS.map((name, position) => [name, tx.insert(storeSections).values({ name, position }).onConflictDoUpdate({ target: storeSections.name, set: { position } }).returning().get().id]));
+    const sectionIds = new Map(ensureSections(tx).map((s) => [s.name, s.id]));
     const itemIds = new Map(
       ITEMS.map(([name, emoji, place, section, priceCents, stock, useByDays]) => {
         const useBy = useByDays === undefined ? null : dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + useByDays));

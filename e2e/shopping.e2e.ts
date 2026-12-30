@@ -61,3 +61,28 @@ test("what runs out while cooking lands on the list", async ({ page }) => {
   await expect(row(page, "Eggs")).toContainText("Not enough for banana bread");
   await expect(row(page, "Flour")).toContainText("Ran out");
 });
+
+test("something can be added by hand, priced, and taken off this time", async ({ page }) => {
+  await page.goto("/shopping");
+  await page.getByRole("button", { name: "Add to Shopping" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Item").fill("paper towels");
+  await expect(sheet.getByRole("radio", { name: "Household" })).toBeChecked();
+  await sheet.getByRole("button", { name: "Add to list" }).click();
+  await expect(row(page, "Paper towels")).toContainText("Added by you");
+  await expect(page.getByText("0 of 6")).toBeVisible();
+
+  await page.getByRole("button", { name: "Price and aisle of Paper towels" }).click();
+  await sheet.getByLabel("Price").fill("7.99");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(row(page, "Paper towels")).toContainText("$7.99");
+
+  await page.getByRole("button", { name: "Price and aisle of Paper towels" }).click();
+  await sheet.getByRole("button", { name: "Take off the list this time" }).click();
+  await expect(row(page, "Paper towels")).toBeHidden();
+
+  // The price is remembered.
+  await page.getByRole("button", { name: "Add to Shopping" }).click();
+  await sheet.getByLabel("Item").fill("Paper towel");
+  await expect(sheet.getByLabel("Price")).toHaveValue("$7.99");
+});

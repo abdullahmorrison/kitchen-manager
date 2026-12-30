@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { dishes, ingredients, items, shopping, storeSections } from "@/db/schema";
 import { openDb, type Db } from "./db";
-import { allowAgain, checkOff, listShopping, removeForGood, setSkipped, syncShopping, uncheck } from "./shopping";
+import { addByHand, allowAgain, checkOff, listShopping, removeForGood, setSkipped, syncShopping, takeOff, uncheck } from "./shopping";
 
 const EGGS = 1, BUTTER = 2, WALNUTS = 3;
 const TODAY = new Date(2027, 0, 5, 12);
@@ -149,4 +149,64 @@ describe("listShopping", () => {
     ]);
     expect(listShopping(db, TOMORROW).map((s) => s.name)).toEqual(["Eggs", "Butter"]);
   });
+});
+
+describe("adding by hand", () => {
+  const add = (name: string, priceCents: number | null = null) => addByHand(db, name, { sectionId: null, priceCents });
+  const named = (name: string) => db.select().from(items).where(eq(items.name, name)).get()!;
+
+  it("stays until it's bought, even when there's enough at home", () => {
+    add("butter", 549);
+    syncShopping(db);
+    expect(list()).toEqual([{ id: BUTTER, status: "open", reason: "Added by you" }]);
+    expect(item(BUTTER).priceCents).toBe(549);
+    checkOff(db, BUTTER, TODAY);
+    syncShopping(db, TOMORROW);
+    expect(list()).toEqual([]);
+  });
+
+  it("puts new food in the pantry once it's bought, and takes it back out if that's undone", () => {
+    add("mangoes");
+    expect(named("Mangoes").inPantry).toBe(false);
+    checkOff(db, named("Mangoes").id, TODAY);
+    expect(named("Mangoes")).toMatchObject({ inPantry: true, count: 1 });
+    uncheck(db, named("Mangoes").id);
+    expect(named("Mangoes")).toMatchObject({ inPantry: false, count: 0 });
+  });
+
+  it("keeps things for the house out of the pantry", () => {
+    add("Paper towels");
+    checkOff(db, named("Paper towels").id, TODAY);
+    expect(named("Paper towels").inPantry).toBe(false);
+  });
+
+  it("can be undone after a removal", () => {
+    add("Mangoes");
+    removeForGood(db, named("Mangoes").id);
+    allowAgain(db, named("Mangoes").id, true);
+    expect(listShopping(db, TODAY)).toMatchObject([{ name: "Mangoes", state: "have", byHand: true }]);
+  });
+});
+
+it("takes something off just this once", () => {
+  setButter("low");
+  syncShopping(db);
+  takeOff(db, BUTTER);
+  setButter("out");
+  syncShopping(db);
+  expect(listShopping(db)).toEqual([]); // still the same time it ran low
+  setButter("have");
+  syncShopping(db);
+  setButter("low");
+  syncShopping(db);
+  expect(listShopping(db)).toMatchObject([{ name: "Butter" }]);
+});
+
+it("forgets an old use-by date when a new one is bought", () => {
+  db.update(items).set({ state: "out", useBy: "2027-01-02" }).where(eq(items.id, BUTTER)).run();
+  syncShopping(db, TODAY);
+  checkOff(db, BUTTER, TODAY);
+  expect(item(BUTTER).useBy).toBeNull();
+  uncheck(db, BUTTER);
+  expect(item(BUTTER).useBy).toBe("2027-01-02");
 });
