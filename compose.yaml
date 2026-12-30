@@ -6,7 +6,12 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${PORT:-3060}:3000"
+    volumes:
+      - data:/app/data
     environment:
       KITCHEN_NAME: ${KITCHEN_NAME:-My Kitchen}
       STORE_NAME: ${STORE_NAME:-Safeway}
       TZ: ${TZ:-UTC}
+
+volumes:
+  data:
