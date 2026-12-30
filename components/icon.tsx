@@ -1,4 +1,21 @@
-export type IconName = "cart" | "chevron-left" | "gear" | "jar" | "minus" | "moon" | "plus" | "star" | "sun" | "sunrise" | "swap" | "utensils";
+export type IconName =
+  | "cart"
+  | "check"
+  | "chevron-left"
+  | "gear"
+  | "jar"
+  | "minus"
+  | "moon"
+  | "pause"
+  | "play"
+  | "plus"
+  | "star"
+  | "steps"
+  | "sun"
+  | "sunrise"
+  | "swap"
+  | "utensils"
+  | "x";
 
 /** A one-color icon from public/icons, drawn in the current text color. */
 export function Icon({ name, size }: { name: IconName; size: number }) {

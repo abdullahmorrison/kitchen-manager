@@ -1,24 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Badge, StateBadge } from "@/components/badge";
+import { BottomBar, primaryButton } from "@/components/bottom-bar";
 import { Icon } from "@/components/icon";
 import { Photo } from "@/components/photo";
 import { SectionTitle } from "@/components/section-title";
 import { PLACES, type Place } from "@/db/schema";
 import { formatAmount, formatMinutes } from "@/lib/amounts";
-import { getDb } from "@/lib/db";
-import { getDish, type Dish, type DishIngredient } from "@/lib/dishes";
-import { parseServings } from "@/lib/servings";
+import type { Dish, DishIngredient } from "@/lib/dishes";
+import { findDish } from "./find-dish";
 
 const PLACE_NAMES: Record<Place, string> = { fridge: "Fridge", freezer: "Freezer", counter: "Counter", shelf: "Shelf", spices: "Spices and baking" };
 
-async function findDish(props: PageProps<"/dish/[id]">) {
-  const [{ id }, { servings, by }] = await Promise.all([props.params, props.searchParams]);
-  const dish = getDish(getDb(), Number(id), parseServings(servings));
-  if (!dish) notFound();
-  return { dish, servings: parseServings(servings) ?? dish.servings, by };
-}
 
 export async function generateMetadata(props: PageProps<"/dish/[id]">): Promise<Metadata> {
   return { title: (await findDish(props)).dish.name };
@@ -59,7 +52,8 @@ function IngredientRow({ ingredient, scale }: { ingredient: DishIngredient; scal
 }
 
 export default async function DishPage(props: PageProps<"/dish/[id]">) {
-  const { dish, servings, by } = await findDish(props);
+  const { dish, servings } = await findDish(props);
+  const { by } = await props.searchParams;
   const hasGroups = dish.ingredients.some((i) => i.group);
   const byGroup = hasGroups && by !== "place";
   const groups = byGroup
@@ -70,69 +64,77 @@ export default async function DishPage(props: PageProps<"/dish/[id]">) {
   const views = [{ key: "group", label: hasGroups ? "Recipe groups" : "No recipe groups", active: byGroup }, { key: "place", label: "Where it is", active: !byGroup }];
 
   return (
-    <main className="flex flex-1 flex-col gap-2.5 px-6 pt-1.5 pb-5">
-      <div className="relative">
-        {dish.photo && <Photo name={dish.photo} className="h-23 w-full rounded-[18px]" />}
-        <Link href={`/menu?course=${dish.course}`} aria-label="Back to the menu" className={`flex size-8.5 items-center justify-center rounded-full bg-paper/92 ${dish.photo ? "absolute top-2.5 left-2.5" : "border border-line"}`}>
-          <Icon name="chevron-left" size={15} />
-        </Link>
-        {dish.photo && dish.readiness.swaps.length > 0 && !dish.readiness.missing.length && (
-          <Badge icon="swap" count={dish.readiness.swaps.length} label={`${dish.readiness.swaps.length} swapped`} className="top-2.5 right-2.5 bg-gold" />
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <p className="eyebrow flex-1 text-gold">
-          {dish.course} · {formatMinutes(dish.minutes)}
-        </p>
-        <div role="group" aria-label="Servings" className="flex items-center rounded-full border border-line text-[0.8125rem] font-semibold">
-          {servings > 1 ? (
-            <Link href={link({ servings: servings - 1 })} replace scroll={false} aria-label="Fewer servings" className="px-2.5 py-1.5">
-              <Icon name="minus" size={12} />
-            </Link>
-          ) : (
-            <span className="px-2.5 py-1.5 text-muted">
-              <Icon name="minus" size={12} />
-            </span>
-          )}
-          <span aria-live="polite">{servings}</span>
-          <Link href={link({ servings: servings + 1 })} replace scroll={false} aria-label="More servings" className="px-2.5 py-1.5">
-            <Icon name="plus" size={12} />
+    <>
+      <main className="flex flex-1 flex-col gap-2.5 px-6 pt-1.5 pb-5">
+        <div className="relative">
+          {dish.photo && <Photo name={dish.photo} className="h-23 w-full rounded-[18px]" />}
+          <Link href={`/menu?course=${dish.course}`} aria-label="Back to the menu" className={`flex size-8.5 items-center justify-center rounded-full bg-paper/92 ${dish.photo ? "absolute top-2.5 left-2.5" : "border border-line"}`}>
+            <Icon name="chevron-left" size={15} />
           </Link>
+          {dish.photo && dish.readiness.swaps.length > 0 && !dish.readiness.missing.length && (
+            <Badge icon="swap" count={dish.readiness.swaps.length} label={`${dish.readiness.swaps.length} swapped`} className="top-2.5 right-2.5 bg-gold" />
+          )}
         </div>
-      </div>
-      <h1 className="font-wonk text-[1.75rem] leading-tight font-semibold">{dish.name}</h1>
-      {dish.rating && (
-        <div role="img" aria-label={`${dish.rating} out of 5 stars`} className="flex gap-1">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <span key={n} className={n <= dish.rating! ? "text-gold" : "text-line"}>
-              <Icon name="star" size={17} />
-            </span>
-          ))}
-        </div>
-      )}
-      <nav aria-label="Group ingredients by" className="flex gap-4.5 text-[0.8125rem]">
-        {views.map(({ key, label, active }) => {
-          const look = `flex flex-col gap-1 ${active ? "font-semibold" : "font-medium text-muted"}`;
-          if (key === "group" && !hasGroups) return <span key={key} className={look}>{label}</span>;
-          return (
-            <Link key={key} href={link({ by: key })} replace scroll={false} aria-current={active ? "true" : undefined} className={look}>
-              {label}
-              {active && <span className="h-0.5 w-6 bg-gold" />}
+        <div className="flex items-center gap-2">
+          <p className="eyebrow flex-1 text-gold">
+            {dish.course} · {formatMinutes(dish.minutes)}
+          </p>
+          <div role="group" aria-label="Servings" className="flex items-center rounded-full border border-line text-[0.8125rem] font-semibold">
+            {servings > 1 ? (
+              <Link href={link({ servings: servings - 1 })} replace scroll={false} aria-label="Fewer servings" className="px-2.5 py-1.5">
+                <Icon name="minus" size={12} />
+              </Link>
+            ) : (
+              <span className="px-2.5 py-1.5 text-muted">
+                <Icon name="minus" size={12} />
+              </span>
+            )}
+            <span aria-live="polite">{servings}</span>
+            <Link href={link({ servings: servings + 1 })} replace scroll={false} aria-label="More servings" className="px-2.5 py-1.5">
+              <Icon name="plus" size={12} />
             </Link>
-          );
-        })}
-      </nav>
-      <SectionTitle title="Ingredients" note={statusText} noteClass={statusColor} />
-      {groups.map(([title, list]) => (
-        <section key={title} className="flex flex-col gap-1.5">
-          <h3 className={`eyebrow pt-1.5 ${byGroup ? "text-gold" : "text-muted"}`}>{title}</h3>
-          <ul className="flex flex-col gap-1.5">
-            {list.map((i) => (
-              <IngredientRow key={i.id} ingredient={i} scale={dish.scale} />
+          </div>
+        </div>
+        <h1 className="font-wonk text-[1.75rem] leading-tight font-semibold">{dish.name}</h1>
+        {dish.rating && (
+          <div role="img" aria-label={`${dish.rating} out of 5 stars`} className="flex gap-1">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <span key={n} className={n <= dish.rating! ? "text-gold" : "text-line"}>
+                <Icon name="star" size={17} />
+              </span>
             ))}
-          </ul>
-        </section>
-      ))}
-    </main>
+          </div>
+        )}
+        <nav aria-label="Group ingredients by" className="flex gap-4.5 text-[0.8125rem]">
+          {views.map(({ key, label, active }) => {
+            const look = `flex flex-col gap-1 ${active ? "font-semibold" : "font-medium text-muted"}`;
+            if (key === "group" && !hasGroups) return <span key={key} className={look}>{label}</span>;
+            return (
+              <Link key={key} href={link({ by: key })} replace scroll={false} aria-current={active ? "true" : undefined} className={look}>
+                {label}
+                {active && <span className="h-0.5 w-6 bg-gold" />}
+              </Link>
+            );
+          })}
+        </nav>
+        <SectionTitle title="Ingredients" note={statusText} noteClass={statusColor} />
+        {groups.map(([title, list]) => (
+          <section key={title} className="flex flex-col gap-1.5">
+            <h3 className={`eyebrow pt-1.5 ${byGroup ? "text-gold" : "text-muted"}`}>{title}</h3>
+            <ul className="flex flex-col gap-1.5">
+              {list.map((i) => (
+                <IngredientRow key={i.id} ingredient={i} scale={dish.scale} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </main>
+      <BottomBar>
+        <Link href={`/dish/${dish.id}/cook?servings=${servings}`} className={primaryButton}>
+          <Icon name="steps" size={18} />
+          Cooking mode
+        </Link>
+      </BottomBar>
+    </>
   );
 }
