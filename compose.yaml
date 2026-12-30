@@ -11,6 +11,7 @@ services:
     environment:
       KITCHEN_NAME: ${KITCHEN_NAME:-My Kitchen}
       STORE_NAME: ${STORE_NAME:-Safeway}
+      SAMPLE_KITCHEN: ${SAMPLE_KITCHEN:-0}
       TZ: ${TZ:-UTC}
 
 volumes:

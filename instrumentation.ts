@@ -2,5 +2,6 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const { getDb } = await import("@/lib/db");
-  getDb();
+  const db = getDb();
+  if (process.env.SAMPLE_KITCHEN === "1") (await import("@/lib/sample")).loadSample(db);
 }

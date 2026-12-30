@@ -10,6 +10,11 @@
   --color-soft: #b3a99a;
   --color-muted: #7e766b;
   --color-gold: #c9a86a;
+  /* Low and out: text, and the badge behind it. */
+  --color-low: #e2a54a;
+  --color-low-bg: #33270f;
+  --color-out: #d98060;
+  --color-out-bg: #35221c;
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;

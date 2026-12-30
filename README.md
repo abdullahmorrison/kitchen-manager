@@ -16,7 +16,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. Settings are environment variables, listed in [.env.example](.env.example).
+Then open http://localhost:3000. Settings are environment variables, listed in [.env.example](.env.example). To try it with dishes and a stocked pantry, start it with `SAMPLE_KITCHEN=1`.
 
 ## Hosting
 
