@@ -8,6 +8,7 @@ export type IconName =
   | "gear"
   | "image"
   | "jar"
+  | "link"
   | "minus"
   | "moon"
   | "pause"
@@ -21,6 +22,7 @@ export type IconName =
   | "sunrise"
   | "swap"
   | "trash"
+  | "type"
   | "utensils"
   | "x";
 

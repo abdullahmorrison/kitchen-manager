@@ -1,7 +1,7 @@
 // Every way a unit is written, under the way it's kept. Words that have a plural are kept as one of them.
 const UNITS: Record<string, string> = {
   g: "gram, grams, gr", kg: "kilogram, kilograms, kilo, kilos", ml: "milliliter, milliliters, millilitre, millilitres", l: "liter, liters, litre, litres",
-  tsp: "teaspoon, teaspoons, tsps", tbsp: "tablespoon, tablespoons, tbsps, tbs", oz: "ounce, ounces", lb: "pound, pounds, lbs", "fl oz": "fluid ounce, fluid ounces",
+  tsp: "teaspoon, teaspoons, tsps", tbsp: "tablespoon, tablespoons, tbsps, tbs", oz: "ounce, ounces", lb: "pound, pounds, lbs", "fl oz": "fluid ounce, fluid ounces", qt: "quart, quarts", pt: "pint, pints",
 };
 const COUNTED = ["cup", "clove", "can", "tin", "jar", "slice", "fillet", "piece", "bunch", "head", "stick", "sprig", "stalk", "pinch", "dash", "handful", "package", "packet", "bottle", "bag", "box", "block", "scoop", "sheet", "strip", "ear", "leaf"];
 

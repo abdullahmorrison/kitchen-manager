@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { RecipeEditor } from "@/components/recipe-editor/recipe-editor";
 import { getDb } from "@/lib/db";
 import { knownItems } from "@/lib/known-items";
-import { emptyDraft } from "@/lib/draft";
+import { AddRecipe } from "./add-recipe";
 
-export const metadata: Metadata = { title: "New dish" };
+export const metadata: Metadata = { title: "Add a recipe" };
 
 export default function AddPage() {
-  return <RecipeEditor title="New dish · Type it" draft={emptyDraft()} back="/menu" known={knownItems(getDb())} />;
+  return <AddRecipe known={knownItems(getDb())} />;
 }
