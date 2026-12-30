@@ -22,7 +22,7 @@ test("an item can be added, changed and removed", async ({ page }) => {
   // Known things fill themselves in.
   await expect(sheet.getByRole("radio", { name: "Counter" })).toBeChecked();
   await expect(sheet.getByRole("radio", { name: "Count it" })).toBeChecked();
-  await sheet.getByRole("button", { name: "One more" }).click();
+  await sheet.getByRole("button", { name: "More: How many" }).click();
   await sheet.getByRole("button", { name: "Add to pantry" }).click();
   await expect(sheet).toBeHidden();
   await expect(row("Limes")).toContainText("2limes");

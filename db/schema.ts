@@ -69,6 +69,8 @@ export const ingredients = sqliteTable("ingredients", {
   unit: text("unit").notNull().default(""),
   /** How many of a counted item this takes. */
   takes: real("takes"),
+  /** How it's prepared, or anything else worth knowing: "melted". */
+  note: text("note"),
   /** A part of the recipe, such as "Spice mix". */
   group: text("group"),
   optional: integer("optional", { mode: "boolean" }).notNull().default(false),

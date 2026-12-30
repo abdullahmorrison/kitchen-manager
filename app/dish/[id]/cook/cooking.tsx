@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BottomBar, primaryButton, roundButton } from "@/components/bottom-bar";
 import { Icon } from "@/components/icon";
 import { SectionTitle } from "@/components/section-title";
+import { roman } from "@/lib/roman";
 import { formatClock, secondsLeft, toggleTimer, type Timer } from "@/lib/timer";
 
 type Step = {
@@ -54,9 +55,10 @@ export function Cooking({ dish, servings, steps }: { dish: { id: number; name: s
         </div>
         {step && (
           <>
-            <p aria-live="polite" className="font-wonk pt-2.5 text-3xl leading-[1.27] font-semibold">
-              {step.text}
-            </p>
+            <div aria-live="polite" className="font-wonk flex flex-col gap-2.5 pt-2.5">
+              <p className="text-sm text-gold italic">Step {roman(index + 1)}</p>
+              <p className="text-3xl leading-[1.27] font-semibold">{step.text}</p>
+            </div>
             {step.ingredients.length > 0 && (
               <>
                 <SectionTitle title="For this step" />

@@ -24,7 +24,7 @@ function loadDishes(db: Tx, ids: number[], servings?: number) {
     const own = parts.filter((p) => p.ingredients.dishId === dish.id).map(({ ingredients: ing, items: item }) => {
       const options = [...Map.groupBy(swapsFor.get(ing.id) ?? [], (r) => r.swaps.id).values()].map((group) => ({
         name: joinNames(group.map((r) => r.items.name)),
-        needs: group.map((r) => ({ itemId: r.items.id, stock: r.items, takes: scaled(r.swap_items.takes) })),
+        needs: group.map((r) => ({ itemId: r.items.id, name: r.items.name, stock: r.items, takes: scaled(r.swap_items.takes) })),
       }));
       const need = { stock: item, takes: scaled(ing.takes) };
       const enough = hasEnough(need);

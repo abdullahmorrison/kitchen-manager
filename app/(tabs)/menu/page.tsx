@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { primaryButton } from "@/components/bottom-bar";
 import { EmptyState } from "@/components/empty-state";
 import { Icon, type IconName } from "@/components/icon";
-import { PageHeader } from "@/components/page-header";
+import { goldButton, PageHeader } from "@/components/page-header";
 import { SectionTitle } from "@/components/section-title";
 import { COURSES } from "@/db/schema";
 import { mealtime, type PartOfDay } from "@/lib/clock";
@@ -20,7 +21,12 @@ export default async function MenuPage({ searchParams }: PageProps<"/menu">) {
     return (
       <>
         <PageHeader eyebrow="Your menu" title={kitchenName} />
-        <EmptyState art="menu" title="Nothing on the menu yet" text="Add your first dish and it’ll be here, ready whenever you are." />
+        <EmptyState art="menu" title="Nothing on the menu yet" text="Add your first dish and it’ll be here, ready whenever you are.">
+          <Link href="/add" className={`${primaryButton} px-6.5`}>
+            <Icon name="plus" size={17} />
+            Add your first dish
+          </Link>
+        </EmptyState>
       </>
     );
   }
@@ -34,12 +40,18 @@ export default async function MenuPage({ searchParams }: PageProps<"/menu">) {
 
   return (
     <div className="flex flex-col gap-3">
-      <header className="flex flex-col items-center gap-0.5">
-        <p className="eyebrow flex items-center gap-1.25 text-gold">
-          <Icon name={SKY[part]} size={12} />
-          {part} menu · {now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
-        </p>
-        <h1 className="font-wonk text-[1.75rem] leading-tight font-semibold">{kitchenName}</h1>
+      <header className="-mx-1.5 flex items-center gap-1.5">
+        <span className="size-9" />
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5">
+          <p className="eyebrow flex items-center gap-1.25 text-gold">
+            <Icon name={SKY[part]} size={12} />
+            {part} menu · {now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+          </p>
+          <h1 className="font-wonk text-center text-[1.75rem] leading-tight font-semibold">{kitchenName}</h1>
+        </div>
+        <Link href="/add" aria-label="Add a dish" className={goldButton}>
+          <Icon name="plus" size={16} />
+        </Link>
       </header>
       <nav aria-label="Courses" className="flex justify-center gap-4 text-[0.8125rem] capitalize">
         {COURSES.map((c) => (

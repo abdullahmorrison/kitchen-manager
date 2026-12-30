@@ -11,6 +11,9 @@ function singular(word: string) {
   return word.replace(/s$/, "");
 }
 
+/** One of something: "Green onions" is "Green onion". */
+export const oneOf = (name: string) => name.replace(/\S+$/, singular);
+
 /** "  olive oil" as it's shown: "Olive oil". */
 export function tidyName(name: string) {
   const text = name.trim().replace(/\s+/g, " ");

@@ -14,7 +14,7 @@ export default defineConfig({
   projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
   webServer: {
     command: `next build && next start --port ${PORT}`,
-    env: { DATABASE_PATH, KITCHEN_NAME: "Test Kitchen", STORE_NAME: "Test Store" },
+    env: { DATABASE_PATH, PHOTOS_PATH: "e2e/.data/photos", KITCHEN_NAME: "Test Kitchen", STORE_NAME: "Test Store" },
     url: `http://localhost:${PORT}/menu`,
     timeout: 300_000,
   },
