@@ -9,7 +9,7 @@ export { expect } from "@playwright/test";
 /** The test database, also named in playwright.config.ts. */
 export const DATABASE_PATH = "e2e/.data/test.db";
 
-const TABLES = ["shopping", "dish_tags", "tags", "step_ingredients", "steps", "swap_items", "swaps", "ingredients", "dishes", "items", "store_sections"];
+const TABLES = ["shopping", "dish_tags", "tags", "step_ingredients", "steps", "swap_items", "swaps", "ingredients", "dishes", "items", "store_sections", "settings"];
 
 /** Each test starts with the untouched sample kitchen, or an empty one after `test.use({ sample: false })`. */
 export const test = base.extend<{ sample: boolean; fresh: void }>({

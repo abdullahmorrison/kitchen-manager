@@ -5,6 +5,7 @@ import type { Db, Tx } from "./db";
 import { knownFood, unitFor } from "./foods";
 import { findItem } from "./items";
 import { tidyName } from "./names";
+import { getSetting } from "./settings";
 import { stateOf } from "./stock";
 
 /** For each counted item, the dishes that can't do without it and how many each takes. */
@@ -25,19 +26,20 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
  * Bring the list in line with the pantry. Call it after anything that changes stock.
- * Low and out items are added with the reason; ones that are back in stock leave, unless they were just checked off.
+ * Low and out items are added with the reason (only out ones, if that's the setting); ones that are back in stock leave, unless they were just checked off.
  */
 export function syncShopping(db: Tx, now = new Date()) {
   const today = dayOf(now);
   // Yesterday's shopping is done.
   db.delete(shopping).where(and(eq(shopping.status, "checked"), lt(shopping.checkedOn, today))).run();
 
+  const lowIsFine = getSetting(db, "addWhen") === "out";
   const needs = dishNeeds(db);
   const listed = new Map(db.select().from(shopping).all().map((s) => [s.itemId, s]));
   for (const item of db.select().from(items).where(eq(items.inPantry, true)).all()) {
     const { state, shortFor } = stateOf(item, needs.get(item.id) ?? []);
     const entry = listed.get(item.id);
-    if (state === "have") {
+    if (state === "have" || (state === "low" && lowIsFine)) {
       if (entry && !entry.byHand && entry.status !== "checked") db.delete(shopping).where(eq(shopping.itemId, item.id)).run();
       continue;
     }

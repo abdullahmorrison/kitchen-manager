@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { PLACES, STATES } from "@/db/schema";
 import { getDb } from "@/lib/db";
-import { addItem, editItem, KitchenError, removeItem, type ItemDetails } from "@/lib/pantry";
+import { KitchenError } from "@/lib/errors";
+import { addItem, editItem, removeItem, type ItemDetails } from "@/lib/pantry";
 
 /** Actions can be called with anything, so check it all. */
 function check({ name, place, amount, useBy }: ItemDetails): ItemDetails {

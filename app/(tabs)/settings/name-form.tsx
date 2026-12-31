@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-/** A name being typed in a list, with Save beside it. Saving nothing puts it away. */
-export function NameForm({ label, name: before = "", busy, onSave, onCancel }: { label: string; name?: string; busy: boolean; onSave: (name: string) => void; onCancel: () => void }) {
+/** A name being typed in a list, with Save beside it, after anything else to do with it. Saving nothing puts it away. */
+export function NameForm({ label, name: before = "", busy, children, onSave, onCancel }: { label: string; name?: string; busy: boolean; children?: ReactNode; onSave: (name: string) => void; onCancel: () => void }) {
   const [name, setName] = useState(before);
   return (
     <form
@@ -14,7 +14,8 @@ export function NameForm({ label, name: before = "", busy, onSave, onCancel }: {
         else onCancel();
       }}
     >
-      <input aria-label={label} autoFocus maxLength={30} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} className="font-wonk min-w-0 flex-1 border-b-2 border-gold bg-transparent pb-1 leading-tight font-semibold outline-none" />
+      <input aria-label={label} autoFocus maxLength={40} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} className="font-wonk min-w-0 flex-1 border-b-2 border-gold bg-transparent pb-1 leading-tight font-semibold outline-none" />
+      {children}
       <button type="submit" disabled={busy} className="rounded-full bg-gold px-3 py-1.5 text-xs font-semibold text-paper disabled:opacity-60">
         Save
       </button>

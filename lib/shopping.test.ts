@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { dishes, ingredients, items, shopping, storeSections } from "@/db/schema";
 import { openDb, type Db } from "./db";
+import { setSetting } from "./settings";
 import { addByHand, allowAgain, checkOff, listShopping, removeForGood, setSkipped, syncShopping, takeOff, uncheck } from "./shopping";
 
 const EGGS = 1, BUTTER = 2, WALNUTS = 3;
@@ -209,4 +210,16 @@ it("forgets an old use-by date when a new one is bought", () => {
   expect(item(BUTTER).useBy).toBeNull();
   uncheck(db, BUTTER);
   expect(item(BUTTER).useBy).toBe("2027-01-02");
+});
+
+it("can add only what's out", () => {
+  setEggs(1);
+  syncShopping(db, TODAY);
+  expect(list()).toHaveLength(1);
+  setSetting(db, "addWhen", "out");
+  syncShopping(db, TODAY);
+  expect(list()).toEqual([]);
+  setEggs(0);
+  syncShopping(db, TODAY);
+  expect(list()).toMatchObject([{ id: EGGS, reason: "Ran out" }]);
 });
