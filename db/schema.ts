@@ -43,6 +43,8 @@ export const items = sqliteTable(
     useBy: text("use_by"), // YYYY-MM-DD
     sectionId: integer("section_id").references(() => storeSections.id, { onDelete: "set null" }),
     priceCents: integer("price_cents"),
+    /** Cooked here rather than bought. It's gone from the pantry once it's eaten. */
+    leftover: integer("leftover", { mode: "boolean" }).notNull().default(false),
     /** Off once it's been removed from Shopping for good. */
     autoAdd: integer("auto_add", { mode: "boolean" }).notNull().default(true),
   },

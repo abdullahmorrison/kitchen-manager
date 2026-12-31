@@ -3,20 +3,26 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { BottomBar, primaryButton, roundButton } from "@/components/bottom-bar";
+import { Stepper } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { SectionTitle } from "@/components/section-title";
 import { StatePicker } from "@/components/state-picker";
+import { Toggle } from "@/components/toggle";
 import type { State } from "@/db/schema";
 import { formatAmount } from "@/lib/amounts";
 import type { Used } from "@/lib/cooking";
 import { listNote } from "@/lib/list-note";
 import { updatePantry } from "./actions";
 
-type Props = { dish: { id: number; name: string; rating: number | null }; servings: number; used: Used[]; skipped: string[] };
+type Props = { dish: { id: number; name: string; rating: number | null }; servings: number; goodUntil: string; used: Used[]; skipped: string[] };
 
-export function DoneCooking({ dish, servings, used, skipped }: Props) {
+export function DoneCooking({ dish, servings, goodUntil, used, skipped }: Props) {
   const [rating, setRating] = useState(dish.rating ?? undefined);
   const [states, setStates] = useState<Record<number, State>>({});
+  // Often one is eaten right away.
+  const [left, setLeft] = useState(String(Math.max(1, servings - 1)));
+  const [keeping, setKeeping] = useState(false);
+  const leftovers = keeping ? Number(left) : 0;
   const [saving, startSaving] = useTransition();
   const stateOf = (line: Used) => states[line.itemId] ?? line.state;
   const joining = (state: State) => used.filter((l) => l.listed && stateOf(l) === state).map((l) => l.name);
@@ -58,6 +64,16 @@ export function DoneCooking({ dish, servings, used, skipped }: Props) {
             </li>
           ))}
         </ul>
+        <div className="flex items-center gap-2.5 border-t border-line pt-3">
+          <label htmlFor="leftovers" className="flex flex-1 cursor-pointer flex-col gap-px">
+            <span className="text-[0.9375rem] font-medium">Save leftovers</span>
+            <span className="font-wonk text-xs text-muted italic">
+              {left || 0} {left === "1" ? "serving" : "servings"}, good until {goodUntil}
+            </span>
+          </label>
+          {keeping && <Stepper label="Servings left" value={left} onChange={setLeft} />}
+          <Toggle id="leftovers" checked={keeping} onChange={setKeeping} />
+        </div>
       </main>
       <BottomBar>
         {note && (
@@ -66,7 +82,7 @@ export function DoneCooking({ dish, servings, used, skipped }: Props) {
             {note}
           </p>
         )}
-        <button type="button" disabled={saving} onClick={() => startSaving(() => updatePantry(dish.id, servings, { rating, states }))} className={primaryButton}>
+        <button type="button" disabled={saving} onClick={() => startSaving(() => updatePantry(dish.id, servings, { rating, states, leftovers }))} className={primaryButton}>
           <Icon name="check" size={18} />
           Update pantry
         </button>

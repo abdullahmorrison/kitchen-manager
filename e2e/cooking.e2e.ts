@@ -36,3 +36,18 @@ test("a timer keeps running while the next step is on screen", async ({ page }) 
   await sear.getByRole("button", { name: "Pause timer" }).click();
   await expect(sear).toBeHidden();
 });
+
+test("leftovers go in the pantry", async ({ page }) => {
+  await page.goto("/menu?course=dessert");
+  await page.getByRole("link", { name: /Banana bread/ }).click();
+  await page.waitForURL(/\/dish\//);
+  await page.goto(`${new URL(page.url()).pathname}/done`);
+  await page.getByText("Save leftovers").click();
+  await page.getByRole("button", { name: "Less: Servings left" }).click();
+  await expect(page.getByText(/^6 servings, good until \w+day$/)).toBeVisible();
+  await page.getByRole("button", { name: "Update pantry" }).click();
+  const leftovers = page.getByRole("listitem").filter({ hasText: "🍲" });
+  await expect(leftovers).toContainText(/Banana bread.*6servings/);
+  await leftovers.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});

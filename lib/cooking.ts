@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { dishes, items, stepIngredients, steps, type State } from "@/db/schema";
 import type { Db, Tx } from "./db";
 import { getDish, type Dish } from "./dishes";
+import { clearEaten, saveLeftovers } from "./pantry";
 import { dishNeeds, syncShopping } from "./shopping";
 import { hasEnough, stateOf } from "./stock";
 
@@ -59,7 +60,7 @@ export function whatYouUsed(db: Tx, dish: Dish): { used: Used[]; skipped: string
 }
 
 /** Done cooking: counted items come off, the rest are what was tapped, and Shopping catches up. */
-export function finishCooking(db: Db, dishId: number, servings: number, result: { rating?: number; states: Record<number, State> }) {
+export function finishCooking(db: Db, dishId: number, servings: number, result: { rating?: number; states: Record<number, State>; leftovers?: number }, now = new Date()) {
   db.transaction((tx) => {
     const dish = getDish(tx, dishId, servings);
     if (!dish) throw new Error("That dish is gone");
@@ -70,6 +71,8 @@ export function finishCooking(db: Db, dishId: number, servings: number, result: 
       tx.update(items).set(change).where(eq(items.id, line.itemId)).run();
     }
     if (result.rating) tx.update(dishes).set({ rating: result.rating }).where(eq(dishes.id, dishId)).run();
-    syncShopping(tx);
+    clearEaten(tx);
+    if (result.leftovers) saveLeftovers(tx, dish.name, result.leftovers, now);
+    syncShopping(tx, now);
   });
 }

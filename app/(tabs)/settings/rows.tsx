@@ -7,13 +7,13 @@ import { Icon } from "@/components/icon";
 export function SettingText({ title, text }: { title: string; text: string }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="font-wonk leading-tight font-semibold">{title}</span>
+      <span className="font-wonk leading-tight font-semibold tracking-[-0.01em]">{title}</span>
       <span className="font-wonk text-xs text-muted italic">{text}</span>
     </span>
   );
 }
 
-export const settingRow = "flex w-full items-center gap-3 border-b border-line py-3 text-left last:border-0";
+export const settingRow = "flex w-full items-center gap-2 border-b border-line py-3 text-left last:border-0";
 
 export function SettingLink({ href, title, text }: { href: string; title: string; text: string }) {
   return (

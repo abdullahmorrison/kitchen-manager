@@ -4,6 +4,9 @@ export function dayOf(now: Date) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/** The day some days from now. */
+export const daysFrom = (now: Date, days: number) => dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
+
 /** What to say about a use-by day (YYYY-MM-DD): "Use by Jan 8", or "Use soon, 2 days left" as it gets close. */
 export function useByNote(useBy: string, now: Date) {
   // Both as UTC midnights, so a clock change can't shift the count.

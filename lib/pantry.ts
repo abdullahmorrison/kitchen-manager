@@ -1,11 +1,11 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { ingredients, items, shopping, swapItems, type Place, type State } from "@/db/schema";
-import { useByNote } from "./dates";
+import { daysFrom, useByNote } from "./dates";
 import type { Db, Tx } from "./db";
 import { KitchenError } from "./errors";
 import { knownFood, unitFor } from "./foods";
 import { findItem } from "./items";
-import { tidyName } from "./names";
+import { oneOf, tidyName } from "./names";
 import { listSections, pickSection } from "./sections";
 import { dishNeeds, syncShopping } from "./shopping";
 import { stateOf } from "./stock";
@@ -28,7 +28,7 @@ export function listPantry(db: Db, now = new Date()) {
       const short = shortFor && `Not enough for ${shortFor.charAt(0).toLowerCase()}${shortFor.slice(1)}`;
       const useBy = item.useBy && state !== "out" ? useByNote(item.useBy, now) : undefined;
       const note = short ? short + (onList ? " · on your list" : "") : onList ? "On your Shopping list" : useBy;
-      return { id: item.id, name: item.name, emoji: item.emoji, place: item.place, count: item.count, unit: item.unit, state, useBy: item.useBy, note };
+      return { id: item.id, name: item.name, emoji: item.emoji, place: item.place, count: item.count, unit: item.count === 1 ? oneOf(item.unit) : item.unit, state, useBy: item.useBy, note };
     });
 }
 
@@ -63,6 +63,7 @@ export function editItem(db: Tx, id: number, { name, place, amount, useBy }: Ite
   const renamed = title === item.name ? {} : { name: title, emoji: knownFood(title)?.emoji ?? item.emoji, unit: unitFor(title) };
   const unit = item.unit || unitFor(item.name);
   db.update(items).set({ unit, ...renamed, place, useBy, ...stockOf(amount) }).where(eq(items.id, id)).run();
+  clearEaten(db);
   syncShopping(db, now);
 }
 
@@ -75,5 +76,27 @@ export function removeItem(db: Tx, id: number) {
   }
   const counted = db.select().from(items).where(eq(items.id, id)).get()!.count !== null;
   db.delete(shopping).where(eq(shopping.itemId, id)).run();
-  db.update(items).set({ inPantry: false, useBy: null, ...(counted ? { count: 0 } : { state: "out" }) }).where(eq(items.id, id)).run();
+  db.update(items).set({ inPantry: false, leftover: false, useBy: null, ...(counted ? { count: 0 } : { state: "out" }) }).where(eq(items.id, id)).run();
+}
+
+/** How long leftovers keep in the fridge. */
+export const LEFTOVER_DAYS = 4;
+
+/** Keep what's left of a dish, under its name. It's never something to shop for. */
+export function saveLeftovers(db: Tx, dish: string, servings: number, now = new Date()) {
+  const existing = findItem(db, dish);
+  const before = existing?.inPantry && existing.count ? existing.count : 0;
+  const goodUntil = daysFrom(now, LEFTOVER_DAYS);
+  // With some still there from last time, go by the older ones.
+  const useBy = before && existing!.useBy && existing!.useBy < goodUntil ? existing!.useBy : goodUntil;
+  const values = { count: before + servings, state: null, unit: "servings", place: "fridge" as const, useBy, inPantry: true, leftover: true, autoAdd: false };
+  if (existing) db.update(items).set(values).where(eq(items.id, existing.id)).run();
+  else db.insert(items).values({ ...values, name: tidyName(dish), emoji: "🍲" }).run();
+}
+
+/** Leftovers that have been eaten aren't something that ran out. They're just gone. */
+export function clearEaten(db: Tx) {
+  for (const item of db.select().from(items).where(and(eq(items.leftover, true), eq(items.inPantry, true))).all()) {
+    if (item.count === 0 || item.state === "out") removeItem(db, item.id);
+  }
 }
