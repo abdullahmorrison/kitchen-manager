@@ -28,11 +28,11 @@ Guests get a door of their own too: it shows the menu and nothing else, can't ch
 
 ## Connecting an AI assistant
 
-Claude can see and change the kitchen as a custom connector (over [MCP](https://modelcontextprotocol.io)). It connects from the internet, so it gets a door of its own: a second container that serves only the connector and its sign-in, never the app.
+Claude, Gemini, ChatGPT or any other assistant that takes [MCP](https://modelcontextprotocol.io) servers can see and change the kitchen. They connect from the internet, so there’s a door just for them: a second container that serves only the connector and its sign-in, never the app.
 
 1. Give that door an HTTPS address, for example with a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) to `http://localhost:3061`. Don't point it at the app's own port.
 2. Set `ASSISTANT_URL` to the address and run `docker compose --profile assistant up -d --build`.
-3. In the app, open Settings, then Claude, and follow the steps there. Connecting takes a code that only the app shows, works once and runs out after 10 minutes.
+3. In the app, open Settings, then Your assistant, and follow the steps there. Connecting takes a code that only the app shows, works once and runs out after 10 minutes.
 
 ## Contributing
 

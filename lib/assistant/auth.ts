@@ -12,13 +12,28 @@ export const TYPED_MINUTES = 10;
 const MOST_TRIES = 5;
 const ACCESS_SECONDS = 3600;
 
-/** Every app is the same client: who may connect is decided by the code, and where the answer goes by the list below. */
+/** Every app is the same client: who may connect is decided by the code, and the sign-in page says where the answer goes. */
 export const CLIENT_ID = "kitchen-assistant";
 
-const CALLBACKS = ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"];
+const KNOWN: [name: string, host: RegExp][] = [
+  ["Claude", /^claude\.(ai|com)$/],
+  ["Gemini", /^oauth-redirect(-sandbox|-test)?\.googleusercontent\.com$/],
+  ["ChatGPT", /^chatgpt\.com$/],
+];
+const NOT_APPS = /^(javascript|data|vbscript|file|blob|about|ftp|wss?):$/;
 
-/** Where the answer may be sent: Claude, or a program on the computer that's asking. */
-export const mayReturnTo = (uri: string) => CALLBACKS.includes(uri) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/callback$/.test(uri);
+/**
+ * Who an answer sent to this address goes to: a website over HTTPS, a program on the computer that's asking, or an app
+ * with links of its own. Nothing if it shouldn't be sent there.
+ */
+export function recipient(redirectUri: string): { name: string; known: boolean } | undefined {
+  const url = redirectUri.length <= 500 ? URL.parse(redirectUri) : null;
+  if (!url || url.hash || url.username || url.password || NOT_APPS.test(url.protocol)) return undefined;
+  if (url.protocol === "http:") return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ? { name: "Computer app", known: true } : undefined;
+  if (url.protocol !== "https:") return /^[a-z][a-z0-9.+-]*:\/\//.test(redirectUri) ? { name: url.protocol.slice(0, -1), known: false } : undefined;
+  const known = KNOWN.find(([, host]) => host.test(url.hostname));
+  return known ? { name: known[0], known: true } : { name: url.hostname, known: false };
+}
 
 const hash = (secret: string) => createHash("sha256").update(secret).digest("base64url");
 const newKey = () => randomBytes(32).toString("base64url");
@@ -52,10 +67,10 @@ export function acceptTypedCode(db: Db, typed: string, { redirectUri, challenge 
 export type Keys = { access_token: string; token_type: "Bearer"; expires_in: number; refresh_token: string; scope: string };
 export const SCOPE = "kitchen";
 
-function makeKeys(now: number) {
-  const access = newKey(), refresh = newKey();
+function accessKey(now: number, refresh: string) {
+  const access = newKey();
   const keys: Keys = { access_token: access, token_type: "Bearer", expires_in: ACCESS_SECONDS, refresh_token: refresh, scope: SCOPE };
-  return { keys, row: { accessHash: hash(access), accessUntil: now + ACCESS_SECONDS * 1000, refreshHash: hash(refresh), refreshUntil: now + 90 * DAY, usedAt: now } };
+  return { keys, row: { accessHash: hash(access), accessUntil: now + ACCESS_SECONDS * 1000, refreshUntil: now + 90 * DAY, usedAt: now } };
 }
 
 /** An app trades its code for keys, proving it's the one that asked (PKCE). */
@@ -63,38 +78,28 @@ export function redeemCode(db: Db, { code, redirectUri, verifier }: { code: stri
   return db.transaction((tx) => {
     const found = tx.delete(connectCodes).where(and(eq(connectCodes.hash, hash(code)), eq(connectCodes.kind, "app"))).returning().get();
     if (!found || found.until < now || found.redirectUri !== redirectUri || found.challenge !== hash(verifier)) return undefined;
-    const { keys, row } = makeKeys(now);
-    tx.insert(assistants).values({ ...row, name: redirectUri.startsWith("https://claude.") ? "Claude" : "Computer app" }).run();
+    const refresh = newKey();
+    const { keys, row } = accessKey(now, refresh);
+    tx.insert(assistants).values({ ...row, refreshHash: hash(refresh), name: recipient(redirectUri)?.name ?? "An assistant" }).run();
     return keys;
   }, { behavior: "immediate" });
 }
 
-/** New keys for old. */
+/** A new key for the next hour. The one it's asked for with stays the same, as some assistants (Gemini) never take a new one. */
 export function refreshKeys(db: Db, refresh: string, now = Date.now()): Keys | undefined {
-  return db.transaction((tx) => {
-    const key = hash(refresh);
-    const found = tx
-      .select()
-      .from(assistants)
-      .where(or(and(eq(assistants.refreshHash, key), gt(assistants.refreshUntil, now)), and(eq(assistants.oldRefreshHash, key), gt(assistants.oldRefreshUntil, now))))
-      .get();
-    if (!found) return undefined;
-    const { keys, row } = makeKeys(now);
-    // A second try with the old key doesn't give it any longer.
-    const oldRefreshUntil = found.refreshHash === key ? now + MINUTE : found.oldRefreshUntil;
-    tx.update(assistants).set({ ...row, oldRefreshHash: key, oldRefreshUntil }).where(eq(assistants.id, found.id)).run();
-    return keys;
-  }, { behavior: "immediate" });
+  const { keys, row } = accessKey(now, refresh);
+  const found = db.update(assistants).set(row).where(and(eq(assistants.refreshHash, hash(refresh)), gt(assistants.refreshUntil, now))).returning().get();
+  return found && keys;
 }
 
-/** Whether a request carries a key that works right now. */
-export function mayUse(db: Db, authorization: string | null, now = Date.now()) {
+/** The assistant whose key a request carries, if it works right now. */
+export function whoIs(db: Db, authorization: string | null, now = Date.now()) {
   const key = /^Bearer ([\w-]{20,100})$/i.exec(authorization ?? "")?.[1];
-  if (!key) return false;
+  if (!key) return undefined;
   const found = db.select().from(assistants).where(and(eq(assistants.accessHash, hash(key)), gt(assistants.accessUntil, now))).get();
-  if (!found) return false;
+  if (!found) return undefined;
   if (now - found.usedAt > MINUTE) db.update(assistants).set({ usedAt: now }).where(eq(assistants.id, found.id)).run();
-  return true;
+  return { id: found.id, name: found.name };
 }
 
 export const listAssistants = (db: Tx) => db.select({ id: assistants.id, name: assistants.name, usedAt: assistants.usedAt }).from(assistants).orderBy(asc(assistants.id)).all();

@@ -63,7 +63,7 @@ export default async function SettingsPage() {
       </section>
       <section>
         <SectionTitle title="Assistant" />
-        <SettingLink href="/settings/assistant" title="Claude" text="Ask Claude about your kitchen, or have it make changes" status={connected ? "Connected" : undefined} />
+        <SettingLink href="/settings/assistant" title="Your assistant" text="Claude, Gemini or another one, to ask and tell about your kitchen" status={connected ? "Connected" : undefined} />
       </section>
     </div>
   );

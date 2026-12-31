@@ -9,7 +9,10 @@ export async function POST(request: Request) {
     const value = form?.get(name);
     return typeof value === "string" ? value : "";
   };
-  if (field("client_id") !== CLIENT_ID) return oauthError("invalid_client", "Register first", 401);
+  // Some apps put their name in the header instead.
+  const basic = /^Basic ([\w+/=]+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
+  const client = field("client_id") || (basic ? Buffer.from(basic, "base64").toString().split(":")[0] : "");
+  if (client !== CLIENT_ID) return oauthError("invalid_client", "Register first", 401);
   if (form?.has("resource") && field("resource") !== addresses().mcp) return oauthError("invalid_target", "That isn’t this kitchen");
 
   const kind = field("grant_type");

@@ -8,7 +8,7 @@ import { Icon } from "@/components/icon";
 import { disconnectAssistant, getCode } from "../actions";
 import { settingRow, SettingText } from "../rows";
 
-/** How to connect Claude, with the code it asks for. */
+/** How to connect an assistant, with the code it asks for. */
 export function GetCode({ address }: { address: string }) {
   const [given, setGiven] = useState<{ code: string; minutes: number }>();
   const [busy, start] = useTransition();
@@ -17,7 +17,7 @@ export function GetCode({ address }: { address: string }) {
     <ol className="flex flex-col gap-4 text-[0.9375rem]">
       <li className="flex flex-col gap-2">
         <span className={step}>Step I</span>
-        In Claude, open Settings, then Connectors, and add a custom connector with this address.
+        In your assistant’s settings, add a custom connector with this address. Claude keeps them under Connectors, Gemini (on its website) under Connected Apps.
         <span className="flex items-center gap-2 rounded-xl border border-line px-3.5 py-2.5">
           <span className="min-w-0 flex-1 text-sm break-all select-all">{address}</span>
           <CopyButton text={address} label="Copy" className="flex items-center gap-1.5 text-sm font-semibold text-gold" />
@@ -25,7 +25,7 @@ export function GetCode({ address }: { address: string }) {
       </li>
       <li className="flex flex-col gap-2">
         <span className={step}>Step II</span>
-        Tap Connect there. It’ll ask for a code.
+        Connect it there. It’ll ask for a code.
         {given && (
           <output className="flex flex-col items-center gap-0.5 rounded-xl border border-gold/35 bg-raised py-3.5">
             <span className="font-wonk text-3xl font-semibold tracking-[0.08em]">
