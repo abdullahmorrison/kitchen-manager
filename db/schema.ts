@@ -43,6 +43,8 @@ export const items = sqliteTable(
     useBy: text("use_by"), // YYYY-MM-DD
     sectionId: integer("section_id").references(() => storeSections.id, { onDelete: "set null" }),
     priceCents: integer("price_cents"),
+    /** Added by an assistant and not looked at yet. */
+    toCheck: integer("to_check", { mode: "boolean" }).notNull().default(false),
     /** Cooked here rather than bought. It's gone from the pantry once it's eaten. */
     leftover: integer("leftover", { mode: "boolean" }).notNull().default(false),
     /** Off once it's been removed from Shopping for good. */
@@ -150,4 +152,29 @@ export const shopping = sqliteTable("shopping", {
   previousUseBy: text("previous_use_by"),
   previousInPantry: integer("previous_in_pantry", { mode: "boolean" }),
   checkedOn: text("checked_on"), // YYYY-MM-DD
+});
+
+/** Assistants that may use the kitchen (lib/assistant/auth.ts). Only hashes of their keys are kept. Times are in milliseconds. */
+export const assistants = sqliteTable("assistants", {
+  id: integer("id").primaryKey(),
+  name: text("name").notNull(),
+  accessHash: text("access_hash").notNull().unique(),
+  accessUntil: integer("access_until").notNull(),
+  refreshHash: text("refresh_hash").notNull().unique(),
+  refreshUntil: integer("refresh_until").notNull(),
+  /** The key before this one works for a moment longer, in case the new one got lost on its way. */
+  oldRefreshHash: text("old_refresh_hash"),
+  oldRefreshUntil: integer("old_refresh_until"),
+  usedAt: integer("used_at").notNull(),
+});
+
+/** Codes that are used once while connecting an assistant: the one typed from Settings, and the one its app trades for keys. */
+export const connectCodes = sqliteTable("connect_codes", {
+  hash: text("hash").primaryKey(),
+  kind: text("kind", { enum: ["typed", "app"] }).notNull(),
+  until: integer("until").notNull(),
+  wrongTries: integer("wrong_tries").notNull().default(0),
+  /** For an app's code, what it has to match. */
+  redirectUri: text("redirect_uri"),
+  challenge: text("challenge"),
 });

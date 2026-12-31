@@ -8,8 +8,10 @@ export { expect } from "@playwright/test";
 
 /** The test database, also named in playwright.config.ts. */
 export const DATABASE_PATH = "e2e/.data/test.db";
+/** The assistant's door, on its own port. */
+export const ASSISTANT_URL = "http://localhost:3212";
 
-const TABLES = ["shopping", "dish_tags", "tags", "step_ingredients", "steps", "swap_items", "swaps", "ingredients", "dishes", "items", "store_sections", "settings"];
+const TABLES = ["shopping", "dish_tags", "tags", "step_ingredients", "steps", "swap_items", "swaps", "ingredients", "dishes", "items", "store_sections", "settings", "assistants", "connect_codes"];
 
 /** Each test starts with the untouched sample kitchen, or an empty one after `test.use({ sample: false })`. */
 export const test = base.extend<{ sample: boolean; fresh: void }>({

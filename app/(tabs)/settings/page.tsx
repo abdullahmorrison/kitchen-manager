@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { SectionTitle } from "@/components/section-title";
+import { listAssistants } from "@/lib/assistant/auth";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db";
 import { ensureSections } from "@/lib/sections";
@@ -21,6 +22,7 @@ export default function SettingsPage() {
   const { kitchenName, storeName } = config();
   const db = getDb();
   const tags = listTags(db);
+  const connected = listAssistants(db).length > 0;
   return (
     <div className="flex flex-col gap-3.5">
       <PageHeader eyebrow={kitchenName} title="Settings" />
@@ -35,6 +37,10 @@ export default function SettingsPage() {
         <div className={settingRow}>
           <SettingText title="Low is worked out from your menu" text="Something is low when what’s left isn’t enough for one of your dishes." />
         </div>
+      </section>
+      <section>
+        <SectionTitle title="Assistant" />
+        <SettingLink href="/settings/assistant" title="Claude" text="Ask Claude about your kitchen, or have it make changes" status={connected ? "Connected" : undefined} />
       </section>
     </div>
   );

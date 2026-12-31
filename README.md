@@ -20,7 +20,15 @@ Then open http://localhost:3000. Settings are environment variables, listed in [
 
 ## Hosting
 
-`docker compose up -d --build` serves the app on this machine only, at http://localhost:3060. There is no sign-in, so don't put it on the public internet: reach it from a phone over a private network. Phones install it only from an HTTPS address, which [Tailscale Serve](https://tailscale.com/kb/1312/serve) provides.
+`docker compose up -d --build` serves the app on this machine only, at http://localhost:3060. The app has no sign-in, so don't put it on the public internet: reach it from a phone over a private network. Phones install it only from an HTTPS address, which [Tailscale Serve](https://tailscale.com/kb/1312/serve) provides.
+
+## Connecting an AI assistant
+
+Claude can see and change the kitchen as a custom connector (over [MCP](https://modelcontextprotocol.io)). It connects from the internet, so it gets a door of its own: a second container that serves only the connector and its sign-in, never the app.
+
+1. Give that door an HTTPS address, for example with a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) to `http://localhost:3061`. Don't point it at the app's own port.
+2. Set `ASSISTANT_URL` to the address and run `docker compose --profile assistant up -d --build`.
+3. In the app, open Settings, then Claude, and follow the steps there. Connecting takes a code that only the app shows, works once and runs out after 10 minutes.
 
 ## Contributing
 

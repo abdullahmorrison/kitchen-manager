@@ -1,18 +1,42 @@
 # docker compose up -d --build
 # Listens on this machine only; there is no sign-in, so share it over a private network (see README.md).
+x-kitchen: &kitchen
+  build: .
+  image: kitchen-manager
+  restart: unless-stopped
+  volumes:
+    - data:/app/data
+
 services:
   app:
-    build: .
-    restart: unless-stopped
+    <<: *kitchen
     ports:
       - "127.0.0.1:${PORT:-3060}:3000"
-    volumes:
-      - data:/app/data
-    environment:
+    environment: &settings
       KITCHEN_NAME: ${KITCHEN_NAME:-My Kitchen}
       STORE_NAME: ${STORE_NAME:-Safeway}
       SAMPLE_KITCHEN: ${SAMPLE_KITCHEN:-0}
+      ASSISTANT_URL: ${ASSISTANT_URL:-}
       TZ: ${TZ:-UTC}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/menu').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      start_period: 20s
+      start_interval: 1s
+
+  # Only what an AI assistant needs, behind its own sign-in. The one part that's meant to be reached from the internet.
+  # docker compose --profile assistant up -d
+  assistant:
+    <<: *kitchen
+    profiles: [assistant]
+    ports:
+      - "127.0.0.1:${ASSISTANT_PORT:-3061}:3000"
+    environment:
+      <<: *settings
+      DOOR: assistant
+    depends_on:
+      app:
+        condition: service_healthy # it brings the database up to date first
 
 volumes:
   data:
