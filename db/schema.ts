@@ -23,6 +23,8 @@ export const items = sqliteTable(
   {
     id: integer("id").primaryKey(),
     name: text("name").notNull().unique(),
+    /** Off for something only a recipe or the Shopping list mentions. It's then kept as out. */
+    inPantry: integer("in_pantry", { mode: "boolean" }).notNull().default(true),
     emoji: text("emoji").notNull().default(""),
     place: text("place", { enum: PLACES }).notNull(),
     count: real("count"),

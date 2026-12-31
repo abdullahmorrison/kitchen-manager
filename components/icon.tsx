@@ -9,6 +9,7 @@ export type IconName =
   | "minus"
   | "moon"
   | "pause"
+  | "pencil"
   | "play"
   | "plus"
   | "search"

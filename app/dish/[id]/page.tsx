@@ -5,13 +5,11 @@ import { BottomBar, primaryButton } from "@/components/bottom-bar";
 import { Icon } from "@/components/icon";
 import { Photo } from "@/components/photo";
 import { SectionTitle } from "@/components/section-title";
-import { PLACES, type Place } from "@/db/schema";
+import { PLACES } from "@/db/schema";
 import { formatAmount, formatMinutes } from "@/lib/amounts";
 import type { Dish, DishIngredient } from "@/lib/dishes";
+import { PLACE_TITLES } from "@/lib/places";
 import { findDish } from "./find-dish";
-
-const PLACE_NAMES: Record<Place, string> = { fridge: "Fridge", freezer: "Freezer", counter: "Counter", shelf: "Shelf", spices: "Spices and baking" };
-
 
 export async function generateMetadata(props: PageProps<"/dish/[id]">): Promise<Metadata> {
   return { title: (await findDish(props)).dish.name };
@@ -58,7 +56,7 @@ export default async function DishPage(props: PageProps<"/dish/[id]">) {
   const byGroup = hasGroups && by !== "place";
   const groups = byGroup
     ? [...Map.groupBy(dish.ingredients, (i) => i.group ?? "Other")]
-    : PLACES.map((p) => [PLACE_NAMES[p], dish.ingredients.filter((i) => i.place === p)] as const).filter(([, list]) => list.length);
+    : PLACES.map((p) => [PLACE_TITLES[p], dish.ingredients.filter((i) => i.place === p)] as const).filter(([, list]) => list.length);
   const link = (to: { servings?: number; by?: string }) => `/dish/${dish.id}?${new URLSearchParams({ servings: String(to.servings ?? servings), by: to.by ?? (byGroup ? "group" : "place") })}`;
   const [statusText, statusColor] = status(dish.readiness);
   const views = [{ key: "group", label: hasGroups ? "Recipe groups" : "No recipe groups", active: byGroup }, { key: "place", label: "Where it is", active: !byGroup }];

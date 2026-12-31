@@ -48,7 +48,7 @@ export function SwipeRow({ name, onSkip, onRemove, children }: { name: string; o
         </span>
       )}
       {pull < 0 && (
-        <span className="absolute inset-y-0 right-0 flex w-24 items-center justify-center gap-1.5 rounded-[10px] bg-[#2e2618] text-[0.625rem] font-semibold tracking-[0.18em] text-gold uppercase">
+        <span className="absolute inset-y-0 right-0 flex w-24 items-center justify-center gap-1.5 rounded-[10px] bg-gold-bg text-[0.625rem] font-semibold tracking-[0.18em] text-gold uppercase">
           <Icon name="clock" size={13} />
           Not now
         </span>

@@ -1,0 +1,1 @@
+ALTER TABLE `items` ADD `in_pantry` integer DEFAULT true NOT NULL;

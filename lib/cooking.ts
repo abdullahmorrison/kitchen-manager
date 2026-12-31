@@ -49,7 +49,7 @@ export function whatYouUsed(db: Tx, dish: Dish): { used: Used[]; skipped: string
   const needs = dishNeeds(db);
   const used = [...totals].map(([itemId, { takes, insteadOf }]): Used => {
     const item = kept.get(itemId)!;
-    const line = { itemId, name: item.name, insteadOf, listed: item.autoAdd };
+    const line = { itemId, name: item.name, insteadOf, listed: item.autoAdd && item.inPantry };
     if (item.count === null) return { ...line, counted: false, state: item.state! };
     // Fractions of a lemon add up, so keep the sums tidy.
     const left = Math.max(0, Math.round((item.count - takes) * 100) / 100);
@@ -65,6 +65,8 @@ export function finishCooking(db: Db, dishId: number, servings: number, result: 
     if (!dish) throw new Error("That dish is gone");
     for (const line of whatYouUsed(tx, dish).used) {
       const change = line.counted ? { count: line.left } : { state: result.states[line.itemId] ?? line.state };
+      // Something bought just for this, with some left, is in the pantry now.
+      if (change.state && change.state !== "out") Object.assign(change, { inPantry: true });
       tx.update(items).set(change).where(eq(items.id, line.itemId)).run();
     }
     if (result.rating) tx.update(dishes).set({ rating: result.rating }).where(eq(dishes.id, dishId)).run();

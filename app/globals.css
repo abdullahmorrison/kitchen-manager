@@ -5,11 +5,14 @@
   --color-paper: #141312;
   --color-bar: #100f0e;
   --color-raised: #1d1b18;
+  --color-sheet: #1a1816;
   --color-line: #2b2824;
   --color-ink: #f3ede2;
   --color-soft: #b3a99a;
   --color-muted: #7e766b;
   --color-gold: #c9a86a;
+  /* Behind a gold choice that is on. */
+  --color-gold-bg: #2e2618;
   /* Low and out: text, and the badge behind it. */
   --color-low: #e2a54a;
   --color-low-bg: #33270f;
