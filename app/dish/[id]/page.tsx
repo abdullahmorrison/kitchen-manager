@@ -9,6 +9,9 @@ import { PLACES } from "@/db/schema";
 import { formatAmount, formatMinutes } from "@/lib/amounts";
 import type { Dish, DishIngredient } from "@/lib/dishes";
 import { PLACE_TITLES } from "@/lib/places";
+import { getDb } from "@/lib/db";
+import { listTags } from "@/lib/tags";
+import { DishTags } from "./dish-tags";
 import { findDish } from "./find-dish";
 
 export async function generateMetadata(props: PageProps<"/dish/[id]">): Promise<Metadata> {
@@ -98,15 +101,21 @@ export default async function DishPage(props: PageProps<"/dish/[id]">) {
           </div>
         </div>
         <h1 className="font-wonk text-[1.75rem] leading-tight font-semibold">{dish.name}</h1>
-        {dish.rating && (
-          <div role="img" aria-label={`${dish.rating} out of 5 stars`} className="flex gap-1">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <span key={n} className={n <= dish.rating! ? "text-gold" : "text-line"}>
-                <Icon name="star" size={17} />
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {dish.rating && (
+            <>
+              <div role="img" aria-label={`${dish.rating} out of 5 stars`} className="flex gap-1">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <span key={n} className={n <= dish.rating! ? "text-gold" : "text-line"}>
+                    <Icon name="star" size={17} />
+                  </span>
+                ))}
+              </div>
+              <span className="mx-1 h-4 w-px bg-line" />
+            </>
+          )}
+          <DishTags dishId={dish.id} dishName={dish.name} tags={dish.tags} all={listTags(getDb())} />
+        </div>
         <nav aria-label="Group ingredients by" className="flex gap-4.5 text-[0.8125rem]">
           {views.map(({ key, label, active }) => {
             const look = `flex flex-col gap-1 ${active ? "font-semibold" : "font-medium text-muted"}`;
