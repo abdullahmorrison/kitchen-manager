@@ -4,13 +4,14 @@ import { useState, useTransition } from "react";
 import { primaryButton } from "@/components/bottom-bar";
 import { Choices, Segmented, Stepper, TextField } from "@/components/fields";
 import { Icon } from "@/components/icon";
+import { Scanner } from "@/components/scanner";
 import { Sheet } from "@/components/sheet";
 import { StatePicker } from "@/components/state-picker";
 import type { Place, State } from "@/db/schema";
 import { knownFood } from "@/lib/foods";
 import type { PantryItem } from "@/lib/pantry";
 import { PLACE_LABELS } from "@/lib/places";
-import { remove, saveItem } from "./actions";
+import { lookUp, remove, saveItem } from "./actions";
 
 const PLACE_OPTIONS = Object.entries(PLACE_LABELS).map(([value, label]) => ({ value: value as Place, label }));
 
@@ -25,6 +26,9 @@ export function ItemSheet({ item, onClose }: { item?: PantryItem; onClose: () =>
   const [useBy, setUseBy] = useState(item?.useBy ?? "");
   const [problem, setProblem] = useState<string>();
   const [saving, startSaving] = useTransition();
+  const [scanning, setScanning] = useState(false);
+  const [scanned, setScanned] = useState<{ text: string; code?: string; note: string }>();
+  const [added, setAdded] = useState<{ name: string; text: string }>();
 
   const known = knownFood(name);
   const lives = place ?? known?.place ?? "shelf";
@@ -32,14 +36,77 @@ export function ItemSheet({ item, onClose }: { item?: PantryItem; onClose: () =>
 
   const save = () =>
     startSaving(async () => {
-      const wrong = await saveItem(item?.id, { name, place: lives, amount: counting ? { count: Number(count) || 0 } : { state }, useBy: useBy || null });
-      if (wrong) setProblem(wrong);
-      else onClose();
+      const wrong = await saveItem(item?.id, { name, place: lives, amount: counting ? { count: Number(count) || 0 } : { state }, useBy: useBy || null }, scanned?.code);
+      if (wrong) return setProblem(wrong);
+      if (!scanned) return onClose();
+      // There's usually more in the bag, so on to the next one.
+      setAdded({ name: name.trim(), text: scanned.text });
+      scanNext();
     });
 
-  const nameField = <TextField label="Name" required maxLength={80} autoFocus={!item} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} aside={item && <span className="text-muted"><Icon name="pencil" size={15} /></span>} />;
+  const scanNext = () => {
+    setName("");
+    setPlace(undefined);
+    setCounted(undefined);
+    setCount("1");
+    setState("have");
+    setUseBy("");
+    setScanned(undefined);
+    setProblem(undefined);
+    setScanning(true);
+  };
+
+  const onCode = (text: string, format: string) =>
+    startSaving(async () => {
+      const found = await lookUp(text, format);
+      if (typeof found === "string") return setProblem(found);
+      setName(found.name);
+      setPlace(found.place);
+      setScanned({ ...found, text });
+      setProblem(undefined);
+      setAdded(undefined);
+      setScanning(false);
+    });
+
+  const nameField = <TextField label="Name" required maxLength={80} autoFocus={!item && !scanned?.code} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} aside={item && <span className="text-muted"><Icon name="pencil" size={15} /></span>} />;
   const placeField = <Choices label="Where it lives" options={PLACE_OPTIONS} value={lives} onPick={setPlace} />;
   const amount = counting ? <Stepper label="How many" value={count} onChange={setCount} /> : <StatePicker name="How much" state={state} onPick={setState} />;
+
+  const wrong = problem && (
+    <p role="alert" className="font-wonk text-sm text-out italic">
+      {problem}
+    </p>
+  );
+
+  if (scanning)
+    return (
+      <Sheet eyebrow="Add to pantry" title="Scan it" onClose={onClose}>
+        <Scanner done={added?.text} onCode={onCode} />
+        {wrong || (
+          <p role="status" className="font-wonk text-sm text-soft italic">
+            {saving ? "Looking it up…" : added ? `Added ${added.name}. Scan the next one.` : "Point the camera at the barcode or QR code."}
+          </p>
+        )}
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setScanning(false);
+              setProblem(undefined);
+            }}
+            className="flex flex-1 items-center justify-center gap-2 rounded-[14px] border border-line py-3.5 font-semibold"
+          >
+            <Icon name="type" size={16} />
+            Type it
+          </button>
+          {added && (
+            <button type="button" onClick={onClose} className={primaryButton}>
+              Done
+            </button>
+          )}
+        </div>
+      </Sheet>
+    );
 
   return (
     <Sheet eyebrow={item ? `In your pantry · ${PLACE_LABELS[item.place]}` : "Your kitchen"} title={item ? item.name : "Add to pantry"} onClose={onClose}>
@@ -50,6 +117,13 @@ export function ItemSheet({ item, onClose }: { item?: PantryItem; onClose: () =>
           save();
         }}
       >
+        {!item && (
+          <button type="button" onClick={scanNext} className="flex items-center justify-center gap-2 rounded-[14px] border border-gold/50 py-3 font-semibold text-gold">
+            <Icon name="barcode" size={18} />
+            {scanned ? "Scan again" : "Scan a barcode"}
+          </button>
+        )}
+        {scanned && <p className="font-wonk text-sm text-soft italic">{scanned.note}</p>}
         {!item && nameField}
         {!item && placeField}
         <div className="flex flex-col gap-2">
@@ -62,11 +136,7 @@ export function ItemSheet({ item, onClose }: { item?: PantryItem; onClose: () =>
         {item && placeField}
         {item && nameField}
         <TextField label="Use by · optional" type="date" value={useBy} onChange={(e) => setUseBy(e.target.value)} />
-        {problem && (
-          <p role="alert" className="font-wonk text-sm text-out italic">
-            {problem}
-          </p>
-        )}
+        {wrong}
         <button type="submit" disabled={saving || !name.trim()} className={primaryButton}>
           <Icon name={item ? "check" : "plus"} size={17} />
           {item ? "Save" : "Add to pantry"}

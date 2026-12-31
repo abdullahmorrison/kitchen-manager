@@ -1,4 +1,5 @@
 export type IconName =
+  | "barcode"
   | "camera"
   | "cart"
   | "check"

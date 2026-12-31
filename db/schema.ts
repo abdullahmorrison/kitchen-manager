@@ -191,3 +191,10 @@ export type Activity = {
   href?: string;
   lines: { name: string; emoji?: string; detail?: string; amount?: string; step?: number; gone?: boolean }[];
 };
+
+/** What a scanned product was called here, so the next scan needs no looking up. */
+export const barcodes = sqliteTable("barcodes", {
+  code: text("code").primaryKey(),
+  name: text("name").notNull(),
+  place: text("place", { enum: PLACES }).notNull(),
+});

@@ -102,13 +102,16 @@ const KINDS: [emoji: string, place: Place, aisle: Aisle, counted: boolean, names
 const FOODS = new Map(KINDS.flatMap(([emoji, place, aisle, counted, names]) => names.split(", ").map((n) => [keyOf(n), { emoji, place, aisle, counted }] as [string, Food])));
 
 /** What's known about something by its name, if anything. */
-export function knownFood(name: string): Food | undefined {
+export const knownFood = (name: string): Food | undefined => FOODS.get(knownKey(name) ?? "");
+
+/** The part of a name that's known, as `keyOf` writes it: "organic whole milk" is a "milk". */
+export function knownKey(name: string) {
   const words = keyOf(name).split(" ");
   // The end of a name says what it is: "avocado oil" is an oil. So of the longest matches, take the last.
   for (let length = words.length; length > 0; length--) {
     for (let start = words.length - length; start >= 0; start--) {
-      const food = FOODS.get(words.slice(start, start + length).join(" "));
-      if (food) return food;
+      const key = words.slice(start, start + length).join(" ");
+      if (FOODS.has(key)) return key;
     }
   }
 }
