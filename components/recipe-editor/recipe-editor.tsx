@@ -23,7 +23,8 @@ type Props = {
   draft: Draft;
   /** The dish being changed. Without one, this is a new dish. */
   id?: number;
-  back: string;
+  /** Where Back goes: a page, or whatever put this on screen. */
+  back: string | (() => void);
   /** Everything the kitchen knows by name, and whether it's at home. */
   known: { name: string; atHome: boolean }[];
 };
@@ -41,6 +42,7 @@ export function RecipeEditor({ title, draft: before, id, back, known }: Props) {
   const newKey = () => `new-${nextKey.current++}`;
 
   const change = (part: Partial<Draft>) => setDraft((d) => ({ ...d, ...part }));
+  const leave = () => (typeof back === "string" ? router.push(back) : back());
   const close = () => setOpen(undefined);
   const { ingredients, steps } = draft;
   const atHome = new Set(known.filter((k) => k.atHome).map((k) => keyOf(k.name)));
@@ -59,7 +61,7 @@ export function RecipeEditor({ title, draft: before, id, back, known }: Props) {
     <>
       <main className="flex flex-1 flex-col gap-3 px-6 pt-1.5 pb-6">
         <header className="flex items-center gap-3">
-          <button type="button" aria-label="Back" onClick={() => (draft === before ? router.push(back) : setOpen("leave"))} className={roundButton}>
+          <button type="button" aria-label="Back" onClick={() => (draft === before ? leave() : setOpen("leave"))} className={roundButton}>
             <Icon name="chevron-left" size={15} />
           </button>
           <h1 className="eyebrow flex-1 text-gold">{title}</h1>
@@ -204,7 +206,7 @@ export function RecipeEditor({ title, draft: before, id, back, known }: Props) {
         />
       )}
       {open === "delete" && <ConfirmDialog icon="trash" title="Delete this recipe?" text="It comes off your menu for good. Your pantry stays as it is." keep="Keep it" confirm="Delete" busy={saving} onKeep={close} onConfirm={() => startSaving(() => deleteDish(id!))} />}
-      {open === "leave" && <ConfirmDialog icon="pencil" title="Leave without saving?" text="What you changed here will be lost." keep="Keep editing" confirm="Leave" onKeep={close} onConfirm={() => router.push(back)} />}
+      {open === "leave" && <ConfirmDialog icon="pencil" title="Leave without saving?" text="What you changed here will be lost." keep="Keep editing" confirm="Leave" onKeep={close} onConfirm={leave} />}
       {typeof open === "object" && "ingredient" in open && (
         <IngredientSheet
           ingredient={open.ingredient}

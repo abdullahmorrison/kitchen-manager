@@ -6,6 +6,7 @@ const PHOTO = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 test("a dish can be typed in, with a photo", async ({ page }) => {
   await page.goto("/menu");
   await page.getByRole("link", { name: "Add a dish" }).click();
+  await page.getByRole("link", { name: "Type it yourself" }).click();
   const save = page.getByRole("button", { name: "Save to menu" });
   await expect(save).toBeDisabled();
   await page.getByLabel("Dish name").fill("Garlic butter shrimp pasta");
@@ -63,14 +64,14 @@ test("a dish can be changed", async ({ page }) => {
 });
 
 test("leaving asks before losing changes", async ({ page }) => {
-  await page.goto("/add");
+  await page.goto("/add/type");
   await page.getByLabel("Dish name").fill("Soup");
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Keep editing" }).click();
   await expect(page.getByLabel("Dish name")).toHaveValue("Soup");
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Leave" }).click();
-  await expect(page).toHaveURL("/menu");
+  await expect(page).toHaveURL("/add");
 });
 
 test("a dish can be deleted, and the pantry stays", async ({ page }) => {
@@ -84,4 +85,15 @@ test("a dish can be deleted, and the pantry stays", async ({ page }) => {
   await expect(page.getByText("0 dishes")).toBeVisible();
   await page.goto("/pantry");
   await expect(page.getByText("Cocoa powder")).toBeVisible();
+});
+
+test("a link that can't be used says why", async ({ page }) => {
+  await page.goto("/add");
+  await page.getByLabel("Link").fill("pasta");
+  await page.getByRole("button", { name: "Get recipe" }).click();
+  await expect(page.getByText("That doesn’t look like a link.")).toBeVisible();
+  // The app's own network is out of reach.
+  await page.getByLabel("Link").fill("http://127.0.0.1:3211/menu");
+  await page.getByRole("button", { name: "Get recipe" }).click();
+  await expect(page.getByText("I couldn’t open that page.")).toBeVisible();
 });

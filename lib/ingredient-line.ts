@@ -14,7 +14,7 @@ export function readNumber(text: string): { value: number; rest: string } | unde
   let value: number | undefined;
   const digits = /^(\d+)\s*\/\s*(\d+)|^(\d+(?:[.,]\d+)?)?\s*([¼½¾⅓⅔⅛⅜⅝⅞⅕])|^(\d+)\s+(\d+)\s*\/\s*(\d+)|^(\d+(?:[.,]\d+)?)/;
   // A whole number and a fraction comes first, or "1 1/2" would read as 1.
-  const mixed = /^(\d+)\s+(\d+)\s*\/\s*(\d+)/.exec(rest);
+  const mixed = /^(\d+)\s+(?:and\s+|&\s*)?(\d+)\s*\/\s*(\d+)/i.exec(rest);
   const m = mixed ?? digits.exec(rest);
   if (mixed) value = Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
   else if (m?.[1]) value = Number(m[1]) / Number(m[2]);
@@ -39,6 +39,13 @@ export function readNumber(text: string): { value: number; rest: string } | unde
   return value === undefined ? undefined : { value, rest: words.slice(used).join(" ") };
 }
 
+// How something is cut or how big it is. That goes in the note, so "2 large eggs" are still the eggs in the pantry.
+const PREPARED = /^((?:(?:extra[- ]large|large|medium|small|(?:finely|freshly|roughly|thinly|coarsely|lightly|firmly)|chopped|minced|grated|shredded|sliced|diced|packed|melted|softened|mashed|peeled|ripe),?\s+)+)(?!or\b|and\b|to\b|-)(?=\S)/i;
+const CANNED = new Set(["can", "tin", "jar"]);
+
+/** Without the spaces and punctuation left at either end when something is taken out. */
+const trimEnds = (text: string) => text.replace(/\s+([,.;:])/g, "$1").replace(/^[\s,;:.–-]+|[\s,;:–-]+$/g, "");
+
 /** Read an amount on its own: "200 g", "½ tsp", "a handful". */
 export function parseAmount(text: string): { quantity: number | null; unit: string } {
   const clean = text.trim().replace(/\s+/g, " ");
@@ -55,10 +62,14 @@ export function parseLine(text: string): Line {
   const optional = /\boptional\b/i.test(rest);
   if (optional) rest = rest.replace(/[(,]?\s*\boptional\b\s*\)?/i, "").trim();
   const notes: string[] = [];
-  rest = rest.replace(/\(([^)]*)\)/g, (_, inside: string) => {
-    if (inside.trim()) notes.push(inside.trim());
-    return " ";
-  }).replace(/\s+/g, " ").trim();
+  // From the inside out, as some sites put brackets in brackets.
+  while (/\([^()]*\)/.test(rest)) {
+    rest = rest.replace(/\(([^()]*)\)/g, (_, inside: string) => {
+      if (trimEnds(inside)) notes.push(trimEnds(inside));
+      return " ";
+    });
+  }
+  rest = rest.replace(/[()]/g, " ").replace(/\s+/g, " ").replace(/^[\s:,–-]+/, "").trim();
 
   let quantity: number | null = null;
   let unit = "";
@@ -77,6 +88,13 @@ export function parseLine(text: string): Line {
     if (pair && words.length > 2) [unit, rest] = [pair, words.slice(2).join(" ")];
     else if (single && words.length > 1) [unit, rest] = [single, words.slice(1).join(" ")];
   }
+  // The same amount again in other units: "500 g / 1 lb prawns".
+  const again = quantity === null ? null : /^\s*\/\s*/.exec(rest);
+  const other = again && readNumber(rest.slice(again[0].length));
+  if (other) {
+    const attached = /^([a-z]+)\b\.?\s*(.*)$/i.exec(other.rest);
+    rest = attached && readUnit(attached[1]) ? attached[2] : other.rest;
+  }
   rest = rest.trim().replace(/^of\s+/i, "").replace(/^the\s+/i, "");
 
   const taste = /,?\s*\b(to taste|as needed|for serving|to serve)\b/i.exec(rest);
@@ -87,8 +105,13 @@ export function parseLine(text: string): Line {
   }
   const comma = rest.indexOf(",");
   if (comma > 0) {
-    notes.unshift(rest.slice(comma + 1).trim());
+    notes.unshift(trimEnds(rest.slice(comma + 1)));
     rest = rest.slice(0, comma);
   }
-  return { quantity, unit, name: tidyName(rest), note: notes.filter(Boolean).join(", ") || null, optional };
+  const prepared = CANNED.has(unit) ? null : PREPARED.exec(rest);
+  if (prepared) {
+    notes.unshift(trimEnds(prepared[1]).toLowerCase());
+    rest = rest.slice(prepared[0].length);
+  }
+  return { quantity, unit, name: tidyName(trimEnds(rest)), note: notes.filter(Boolean).join(", ") || null, optional };
 }

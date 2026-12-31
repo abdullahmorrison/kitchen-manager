@@ -19,6 +19,16 @@ it("reads the lines recipes are made of", () => {
   expect(read("olive oil")).toEqual([null, "", "Olive oil", null]);
 });
 
+it("reads the untidy lines on real recipe pages", () => {
+  expect(read("500 g / 1lb prawns (shrimp), peeled and deveined ((unpeeled weight 1kg, Note 1))")).toEqual([500, "g", "Prawns", "peeled and deveined, shrimp, unpeeled weight 1kg, Note 1"]);
+  expect(read("40g / 3 tbsp unsalted butter , cubed")).toEqual([40, "g", "Unsalted butter", "cubed"]);
+  expect(read("1 and 1/2 cups mashed bananas (345g)")).toEqual([1.5, "cup", "Bananas", "mashed, 345g"]);
+  expect(read("optional: 3/4 cup chopped pecans")).toEqual([0.75, "cup", "Pecans", "chopped", "optional"]);
+  expect(read("2 large eggs")).toEqual([2, "", "Eggs", "large"]);
+  expect(read("1 can diced tomatoes")).toEqual([1, "can", "Diced tomatoes", null]);
+  expect(read("Bread for mopping (")).toEqual([null, "", "Bread for mopping", null]);
+});
+
 it("reads numbers however they're written", () => {
   expect(["1/2", "2½ x", "3,5", "2-3 cloves", "a dozen eggs", "two hundred grams", "half a lemon", "1 to 2"].map((t) => readNumber(t)?.value)).toEqual([0.5, 2.5, 3.5, 3, 12, 200, 0.5, 2]);
   expect(readNumber("lemons")).toBeUndefined();
