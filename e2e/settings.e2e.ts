@@ -1,10 +1,11 @@
-import { expect, test } from "./helpers";
+import { countSaves, expect, test } from "./helpers";
 
 test("sections are dragged into the order the store is walked", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("link", { name: /Store aisle order/ }).click();
   const rows = page.getByRole("listitem");
   await expect(rows.first()).toContainText("Produce");
+  const saves = countSaves(page);
   const grip = page.getByRole("button", { name: "Move Produce" });
   const from = (await grip.boundingBox())!;
   const x = from.x + from.width / 2, y = from.y + from.height / 2;
@@ -16,7 +17,7 @@ test("sections are dragged into the order the store is walked", async ({ page })
   await expect(rows.nth(2)).toContainText("Produce");
   await page.getByRole("button", { name: "Move Bakery" }).press("ArrowDown");
   await expect(rows.first()).toContainText("Meat and seafood");
-  await page.waitForLoadState("networkidle");
+  await expect.poll(saves).toBe(2);
   await page.reload();
   await expect(rows.first()).toContainText("Meat and seafood");
   // Shopping follows.
@@ -45,9 +46,10 @@ test("Shopping can wait until something is out", async ({ page }) => {
   await page.goto("/shopping");
   await expect(page.getByText("Garlic", { exact: true })).toBeVisible();
   await page.goto("/settings");
+  const saves = countSaves(page);
   await page.getByRole("radio", { name: "Only out" }).click();
   await expect(page.getByRole("radio", { name: "Only out" })).toBeChecked();
-  await page.waitForLoadState("networkidle");
+  await expect.poll(saves).toBe(1);
   await page.goto("/shopping");
   await expect(page.getByText("Avocados", { exact: true })).toBeVisible();
   await expect(page.getByText("Garlic", { exact: true })).toBeHidden();

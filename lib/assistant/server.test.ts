@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { beforeEach, describe, expect, it } from "vitest";
+import { since } from "../activity";
 import { openDb, type Db } from "../db";
 import { getDish } from "../dishes";
 import { listPantry } from "../pantry";
@@ -15,7 +16,7 @@ beforeEach(async () => {
   loadSample(db);
   const [mine, theirs] = InMemoryTransport.createLinkedPair();
   client = new Client({ name: "test", version: "1" });
-  await Promise.all([kitchenServer(db).connect(theirs), client.connect(mine)]);
+  await Promise.all([kitchenServer(db, "Claude").connect(theirs), client.connect(mine)]);
 });
 
 async function call(name: string, args: Record<string, unknown> = {}) {
@@ -125,4 +126,19 @@ describe("dishes", () => {
     expect(inPantry("Banana bread")).toMatchObject({ count: 6, unit: "servings" });
     expect(toBuy()).toContain("Butter");
   });
+});
+
+it("shows what it does, but not what it looks at or can't do", async () => {
+  await call("list_pantry");
+  await expect(call("remove_from_pantry", { names: ["Unicorn"] })).rejects.toThrow();
+  expect(since(db, 0)).toEqual([]);
+  await call("add_to_pantry", { items: [{ name: "Bell peppers", count: 3 }, { name: "Butter", state: "low" }] });
+  await call("update_pantry_item", { name: "eggs", count: 1 });
+  await call("add_to_shopping", { items: [{ name: "Paper towels", price: 7.99 }] });
+  await call("cooked_dish", { dish: "cocoa mug cake" });
+  const news = since(db, 0);
+  expect(news.map((n) => [n.who, n.what.title, n.what.href])).toEqual([["Claude", "Add to pantry", "/pantry"], ["Claude", "Change in the pantry", "/pantry"], ["Claude", "Add to Shopping", "/shopping"], ["Claude", "Cooked cocoa mug cake", "/pantry"]]);
+  expect(news[0].what.lines).toMatchObject([{ name: "Bell peppers", detail: "Fridge", amount: "3 peppers" }, { name: "Butter", amount: "Low" }]);
+  expect(news[1].what.lines).toMatchObject([{ name: "Eggs", detail: "Fridge · was 3 eggs", amount: "1 egg" }]);
+  expect(news[2].what.lines).toMatchObject([{ name: "Paper towels", detail: "Household", amount: "$7.99" }]);
 });

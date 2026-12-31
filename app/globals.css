@@ -47,7 +47,24 @@ body {
   font-variation-settings: "SOFT" 0, "WONK" 1;
 }
 
+/* Something coming in on its own. */
+@utility arrive {
+  animation: arrive 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+    background-color: rgb(201 168 106 / 0.18);
+  }
+}
+
 @layer base {
+  @media (prefers-reduced-motion: reduce) {
+    .arrive {
+      animation-duration: 1ms;
+    }
+  }
   button:not(:disabled) {
     cursor: pointer;
   }

@@ -175,3 +175,19 @@ export const connectCodes = sqliteTable("connect_codes", {
   redirectUri: text("redirect_uri"),
   challenge: text("challenge"),
 });
+
+/** What assistants did lately, so an open app can show it as it happens (lib/activity.ts). */
+export const activity = sqliteTable("activity", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  who: text("who").notNull(),
+  what: text("what", { mode: "json" }).$type<Activity>().notNull(),
+  at: integer("at").notNull(),
+});
+
+/** Something an assistant did, ready to show. */
+export type Activity = {
+  title: string;
+  /** Where to see it in the app. */
+  href?: string;
+  lines: { name: string; emoji?: string; detail?: string; amount?: string; step?: number; gone?: boolean }[];
+};
