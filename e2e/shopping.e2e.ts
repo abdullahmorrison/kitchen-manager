@@ -86,3 +86,15 @@ test("something can be added by hand, priced, and taken off this time", async ({
   await sheet.getByLabel("Item").fill("Paper towel");
   await expect(sheet.getByLabel("Price")).toHaveValue("$7.99");
 });
+
+test("what a dish is missing goes on the list", async ({ page }) => {
+  await page.goto("/pantry");
+  await page.getByRole("button", { name: /Salmon/ }).click();
+  await page.getByRole("button", { name: "Remove from pantry" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.goto("/menu?course=dinner");
+  await page.getByRole("link", { name: /Salmon rice bowls/ }).click();
+  await page.getByRole("button", { name: "Add what’s missing to Shopping" }).click();
+  await page.getByRole("link", { name: "All 2 missing things are on your Shopping list" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Salmon" })).toContainText("For salmon rice bowls");
+});

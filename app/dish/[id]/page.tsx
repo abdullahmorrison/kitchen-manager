@@ -8,10 +8,11 @@ import { SectionTitle } from "@/components/section-title";
 import { PLACES } from "@/db/schema";
 import { formatAmount, formatMinutes } from "@/lib/amounts";
 import { door } from "@/lib/doors";
-import type { Dish, DishIngredient } from "@/lib/dishes";
+import { notOnList, type Dish, type DishIngredient } from "@/lib/dishes";
 import { PLACE_TITLES } from "@/lib/places";
 import { getDb } from "@/lib/db";
 import { listTags } from "@/lib/tags";
+import { AddMissing } from "./add-missing";
 import { DishTags } from "./dish-tags";
 import { findDish } from "./find-dish";
 
@@ -76,7 +77,7 @@ export default async function DishPage(props: PageProps<"/dish/[id]">) {
             <Icon name="chevron-left" size={15} />
           </Link>
           {!guest && (
-            <Link href={`/dish/${dish.id}/edit`} aria-label="Edit recipe" className="absolute top-2.5 right-2.5 flex size-8.5 items-center justify-center rounded-full bg-paper/92">
+            <Link href={`/dish/${dish.id}/edit`} aria-label="Edit recipe" className={`absolute flex size-8.5 items-center justify-center rounded-full bg-paper/92 ${dish.photo ? "top-2.5 right-2.5" : "top-0 right-0 border border-line"}`}>
               <Icon name="pencil" size={14} />
             </Link>
           )}
@@ -146,6 +147,7 @@ export default async function DishPage(props: PageProps<"/dish/[id]">) {
       </main>
       {!guest && (
         <BottomBar>
+          {dish.readiness.missing.length > 0 && <AddMissing dishId={dish.id} servings={servings} missing={dish.readiness.missing.length} toAdd={notOnList(getDb(), dish).length} />}
           <Link href={`/dish/${dish.id}/cook?servings=${servings}`} className={primaryButton}>
             <Icon name="steps" size={18} />
             Cooking mode

@@ -7,7 +7,7 @@ import { config } from "../config";
 import { finishCooking, getSteps, whatYouUsed } from "../cooking";
 import { dayOf } from "../dates";
 import type { Db, Tx } from "../db";
-import { getDish, listCourse, type Dish } from "../dishes";
+import { getDish, listCourse, shopFor, type Dish } from "../dishes";
 import { emptyDraft, writeAmount, type Draft, type DraftIngredient } from "../draft";
 import { KitchenError } from "../errors";
 import { knownFood } from "../foods";
@@ -131,6 +131,11 @@ export function kitchenServer(db: Db) {
       return answer({ to_buy: listShopping(db).filter((s) => s.status === "open").map((s) => s.name) });
     },
   );
+
+  server.registerTool("shop_for_dish", { title: "Shop for a dish", description: "Put everything a dish is missing on the shopping list.", inputSchema: { dish: dishName, servings: z.int().min(1).max(99).optional() }, annotations: CHANGE }, ({ dish, servings }) => {
+    db.transaction((tx) => shopFor(tx, getDish(tx, findDish(tx, dish).id, servings)!));
+    return answer({ to_buy: listShopping(db).filter((s) => s.status === "open").map((s) => s.name) });
+  });
 
   server.registerTool(
     "change_shopping",

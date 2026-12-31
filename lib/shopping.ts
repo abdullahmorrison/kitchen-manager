@@ -70,7 +70,7 @@ export function changeEntry(db: Tx, itemId: number, { sectionId, priceCents }: E
 }
 
 /** Put something on the list by hand. Without details, what's known stays. */
-export function addByHand(db: Tx, name: string, details: Partial<EntryDetails>) {
+export function addByHand(db: Tx, name: string, details: Partial<EntryDetails>, reason = BY_HAND) {
   const title = tidyName(name);
   const existing = findItem(db, name);
   const known = knownFood(title);
@@ -79,7 +79,7 @@ export function addByHand(db: Tx, name: string, details: Partial<EntryDetails>) 
     db.insert(items).values({ name: title, emoji: known?.emoji ?? "🍴", place: known?.place ?? "shelf", inPantry: false, unit: unitFor(title), ...(known?.counted ? { count: 0 } : { state: "out" }) }).returning().get();
   changeEntry(db, item.id, { sectionId: details.sectionId === undefined ? (item.sectionId ?? pickSection(listSections(db), title)) : details.sectionId, priceCents: details.priceCents === undefined ? item.priceCents : details.priceCents });
   db.insert(shopping)
-    .values({ itemId: item.id, reason: BY_HAND, byHand: true })
+    .values({ itemId: item.id, reason, byHand: true })
     .onConflictDoUpdate({ target: shopping.itemId, set: { status: "open", byHand: true, ...UNCHECKED } })
     .run();
 }

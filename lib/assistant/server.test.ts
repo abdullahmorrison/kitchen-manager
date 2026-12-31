@@ -28,7 +28,7 @@ const toBuy = () => listShopping(db).filter((s) => s.status === "open").map((s) 
 
 it("says of every tool whether it only looks, changes or removes", async () => {
   const { tools } = await client.listTools();
-  expect(tools).toHaveLength(13);
+  expect(tools).toHaveLength(14);
   for (const { title, description, annotations } of tools) expect({ title, description, annotations }).toMatchObject({ title: expect.any(String), description: expect.any(String), annotations: { readOnlyHint: expect.any(Boolean), openWorldHint: false } });
 });
 
@@ -70,6 +70,14 @@ describe("shopping", () => {
     await call("change_shopping", { names: ["Paper towels"], change: "take_off" });
     expect(toBuy()).not.toContain("Paper towels");
     await expect(call("add_to_shopping", { items: [{ name: "Milk", section: "Garage" }] })).rejects.toThrow("no section called Garage");
+  });
+
+  it("adds what a dish is missing", async () => {
+    await call("remove_from_pantry", { names: ["Salmon"] });
+    expect(toBuy()).not.toContain("Salmon");
+    await call("shop_for_dish", { dish: "salmon rice bowls" });
+    expect(listShopping(db).find((s) => s.name === "Salmon")).toMatchObject({ status: "open", reason: "For salmon rice bowls" });
+    expect(toBuy().filter((n) => n === "Avocados")).toHaveLength(1);
   });
 
   it("remembers a price it isn't told again", async () => {
