@@ -4,7 +4,8 @@ import { check, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from
 export const COURSES = ["breakfast", "lunch", "dinner", "dessert", "treats"] as const;
 export const PLACES = ["fridge", "freezer", "counter", "shelf", "spices"] as const;
 export const STATES = ["have", "low", "out"] as const;
-export const SHOPPING_STATUSES = ["open", "checked", "skipped"] as const;
+/** "Off" is taken off the list until the next time it runs low. */
+export const SHOPPING_STATUSES = ["open", "checked", "skipped", "off"] as const;
 
 export type Course = (typeof COURSES)[number];
 export type Place = (typeof PLACES)[number];
@@ -116,8 +117,12 @@ export const shopping = sqliteTable("shopping", {
   itemId: integer("item_id").primaryKey().references(() => items.id, { onDelete: "cascade" }),
   status: text("status", { enum: SHOPPING_STATUSES }).notNull().default("open"),
   reason: text("reason").notNull(),
+  /** Asked for by hand, so it stays until it's bought or taken off, whatever the pantry says. */
+  byHand: integer("by_hand", { mode: "boolean" }).notNull().default(false),
   /** What the item was before it was checked off, to put back if that's undone. */
   previousCount: real("previous_count"),
   previousState: text("previous_state", { enum: STATES }),
+  previousUseBy: text("previous_use_by"),
+  previousInPantry: integer("previous_in_pantry", { mode: "boolean" }),
   checkedOn: text("checked_on"), // YYYY-MM-DD
 });

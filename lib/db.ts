@@ -6,6 +6,8 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import * as schema from "@/db/schema";
 
 export type Db = ReturnType<typeof openDb>;
+/** A database, or a transaction in one. */
+export type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 
 /** Open a database and bring its schema up to date. Pass ":memory:" for a throwaway one. */
 export function openDb(file: string) {

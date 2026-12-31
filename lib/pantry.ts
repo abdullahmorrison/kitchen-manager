@@ -1,10 +1,12 @@
 import { asc, eq } from "drizzle-orm";
 import { ingredients, items, shopping, swapItems, type Place, type State } from "@/db/schema";
 import { useByNote } from "./dates";
-import type { Db } from "./db";
+import type { Db, Tx } from "./db";
 import { knownFood, unitFor } from "./foods";
-import { keyOf, tidyName } from "./names";
-import { dishNeeds, syncShopping, type Tx } from "./shopping";
+import { findItem } from "./items";
+import { tidyName } from "./names";
+import { listSections, pickSection } from "./sections";
+import { dishNeeds, syncShopping } from "./shopping";
 import { stateOf } from "./stock";
 
 export type PantryItem = ReturnType<typeof listPantry>[number];
@@ -37,11 +39,6 @@ export type ItemDetails = { name: string; place: Place; amount: Amount; useBy: s
 /** Something that can't be done, worded for the person who asked. */
 export class KitchenError extends Error {}
 
-export function findItem(db: Tx, name: string) {
-  const key = keyOf(name);
-  return db.select().from(items).all().find((i) => keyOf(i.name) === key);
-}
-
 const stockOf = (amount: Amount) => (amount.count === undefined ? { count: null, state: amount.state } : { count: amount.count, state: null });
 
 /** Put something in the pantry. If it's already there, a count adds to what's left. */
@@ -51,10 +48,10 @@ export function addItem(db: Tx, { name, place, amount, useBy }: ItemDetails, now
   const total = amount.count !== undefined && kept?.count ? { count: kept.count + amount.count } : amount;
   const values = { place, useBy, ...stockOf(total), inPantry: true };
   if (existing) {
-    db.update(items).set({ ...values, unit: existing.unit || unitFor(existing.name), restockCount: existing.restockCount ?? amount.count }).where(eq(items.id, existing.id)).run();
+    db.update(items).set({ ...values, unit: existing.unit || unitFor(existing.name), restockCount: existing.restockCount ?? amount.count, ...(kept ? {} : { autoAdd: true }) }).where(eq(items.id, existing.id)).run();
   } else {
     const title = tidyName(name);
-    db.insert(items).values({ ...values, name: title, emoji: knownFood(title)?.emoji ?? "🍴", unit: unitFor(title), restockCount: amount.count || null }).run();
+    db.insert(items).values({ ...values, name: title, emoji: knownFood(title)?.emoji ?? "🍴", unit: unitFor(title), restockCount: amount.count || null, sectionId: pickSection(listSections(db), title) }).run();
   }
   syncShopping(db, now);
 }

@@ -1,8 +1,8 @@
 import { asc, eq } from "drizzle-orm";
 import { dishes, items, stepIngredients, steps, type State } from "@/db/schema";
-import type { Db } from "./db";
+import type { Db, Tx } from "./db";
 import { getDish, type Dish } from "./dishes";
-import { dishNeeds, syncShopping, type Tx } from "./shopping";
+import { dishNeeds, syncShopping } from "./shopping";
 import { hasEnough, stateOf } from "./stock";
 
 /** How to cook a dish: its steps, each with the ingredients it uses. */

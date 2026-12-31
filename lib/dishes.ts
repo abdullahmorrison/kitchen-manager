@@ -1,8 +1,8 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { dishes, ingredients, items, swapItems, swaps, type Course } from "@/db/schema";
-import type { Db } from "./db";
+import type { Db, Tx } from "./db";
 import { findPhoto } from "./photos";
-import { dishNeeds, type Tx } from "./shopping";
+import { dishNeeds } from "./shopping";
 import { hasEnough, readiness, stateOf } from "./stock";
 
 export type Dish = ReturnType<typeof loadDishes>[number];
