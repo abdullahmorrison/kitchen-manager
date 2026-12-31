@@ -69,7 +69,10 @@ test("the assistant's door leads nowhere else, and the app's doesn't lead there"
   const action = await request.post(`${ASSISTANT_URL}/pantry`, { headers: { "Next-Action": "0".repeat(42) }, data: "[]" });
   expect(action.status()).toBe(404);
   expect((await request.get("/mcp")).status()).toBe(404);
-  // The sign-in only sends people back to where they came from.
-  await page.goto(authorizeUrl.replace(encodeURIComponent(callback), encodeURIComponent("https://evil.example/callback")));
+  // The sign-in says where an unknown asker's answer goes, and never sends one unprotected.
+  const from = (address: string) => page.goto(authorizeUrl.replace(encodeURIComponent(callback), encodeURIComponent(address)));
+  await from("https://evil.example/callback");
+  await expect(page.getByText("evil.example").first()).toBeVisible();
+  await from("http://evil.example/callback");
   await expect(page.getByText("That didn’t work")).toBeVisible();
 });
