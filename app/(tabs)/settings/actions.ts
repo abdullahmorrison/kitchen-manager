@@ -32,6 +32,10 @@ export async function setAddWhen(value: "low" | "out") {
   });
 }
 
+export async function setGuestMode(on: boolean) {
+  await attempt((tx) => setSetting(tx, "guestMode", on ? "on" : "off"));
+}
+
 export const createSection = async (name: string) => attempt((tx) => addSection(tx, checkName(name)));
 export const saveSectionName = async (id: number, name: string) => attempt((tx) => renameSection(tx, id, checkName(name)));
 export const removeSection = async (id: number) => attempt((tx) => deleteSection(tx, id));
