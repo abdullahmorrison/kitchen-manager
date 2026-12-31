@@ -22,6 +22,13 @@
       "when": 1798652935230,
       "tag": "0002_shopping_by_hand",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798653129833,
+      "tag": "0003_ingredient_notes",
+      "breakpoints": true
     }
   ]
 }

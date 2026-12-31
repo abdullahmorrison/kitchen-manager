@@ -59,22 +59,22 @@ const DISHES: Dish[] = [
   },
   {
     name: "Avocado toast", description: "Crisp sourdough with a bright, lemony finish.", course: "breakfast", minutes: 10, servings: 1,
-    parts: [["Sourdough", 2, "slices"], ["Avocados", 1, "", { takes: 1 }], ["Lemons", 0.5, "", { takes: 0.5 }], ["Salt and pepper", null, "to taste"]],
+    parts: [["Sourdough", 2, "slice"], ["Avocados", 1, "", { takes: 1 }], ["Lemons", 0.5, "", { takes: 0.5 }], ["Salt and pepper", null, "to taste"]],
     steps: [["Toast the sourdough.", ["Sourdough"]], ["Mash the avocado with lemon, salt and pepper.", ["Avocados", "Lemons", "Salt and pepper"]], ["Pile it on the toast."]],
   },
   {
     name: "Turkey chili", description: "Smoky, slow-simmered and deeply warming.", course: "lunch", minutes: 50, servings: 4, rating: 4, photo: "turkey-chili.jpg",
-    parts: [["Chili powder", 2, "tbsp", { group: "Spice mix" }], ["Cumin", 1, "tbsp", { group: "Spice mix" }], ["Ground turkey", 500, "g", { group: "Base" }], ["Onions", 1, "", { takes: 1, group: "Base" }], ["Garlic", 3, "cloves", { group: "Base" }], ["Crushed tomatoes", 1, "can", { takes: 1, group: "Cans" }], ["Kidney beans", 1, "can", { takes: 1, group: "Cans", optional: true }]],
+    parts: [["Chili powder", 2, "tbsp", { group: "Spice mix" }], ["Cumin", 1, "tbsp", { group: "Spice mix" }], ["Ground turkey", 500, "g", { group: "Base" }], ["Onions", 1, "", { takes: 1, group: "Base" }], ["Garlic", 3, "clove", { group: "Base" }], ["Crushed tomatoes", 1, "can", { takes: 1, group: "Cans" }], ["Kidney beans", 1, "can", { takes: 1, group: "Cans", optional: true }]],
     steps: [["Chop the onion and garlic. Soften them in a pot.", ["Onions", "Garlic"], ["Soften", 6]], ["Add the turkey and brown it.", ["Ground turkey"], ["Brown", 8]], ["Stir in the chili powder and cumin.", ["Chili powder", "Cumin"]], ["Add the tomatoes and beans. Let it simmer for 30 minutes.", ["Crushed tomatoes", "Kidney beans"], ["Simmer", 30]]],
   },
   {
     name: "Lemon garlic chicken", description: "Golden, crispy chicken in a bright lemon butter sauce.", course: "dinner", minutes: 35, servings: 2, rating: 5, photo: "lemon-garlic-chicken.jpg",
-    parts: [["Chicken thighs", 4, "", { takes: 4 }], ["Spinach", 100, "g"], ["Butter", 20, "g"], ["Jasmine rice", 150, "g"], ["Garlic", 4, "cloves"], ["Lemons", 1, "", { takes: 1 }], ["Salt and pepper", null, "to taste"]],
+    parts: [["Chicken thighs", 4, "", { takes: 4 }], ["Spinach", 100, "g"], ["Butter", 20, "g"], ["Jasmine rice", 150, "g"], ["Garlic", 4, "clove"], ["Lemons", 1, "", { takes: 1 }], ["Salt and pepper", null, "to taste"]],
     steps: [["Start the rice. Season the chicken and sear it skin side down.", ["Jasmine rice", "Chicken thighs", "Salt and pepper"], ["Sear", 8]], ["Add the garlic, lemon and butter. Let it simmer for 10 minutes.", ["Garlic", "Lemons", "Butter"], ["Simmer", 10]], ["Stir in the spinach until it wilts.", ["Spinach"]], ["Serve over the rice."]],
   },
   {
     name: "Salmon rice bowls", description: "Crispy salmon with a sticky glaze.", course: "dinner", minutes: 30, servings: 2, rating: 4,
-    parts: [["Salmon", 2, "fillets", { takes: 2 }], ["Jasmine rice", 150, "g"], ["Avocados", 1, "", { takes: 1 }], ["Soy sauce", 3, "tbsp"], ["Brown sugar", 1, "tbsp", { swap: [["Honey"]] }]],
+    parts: [["Salmon", 2, "fillet", { takes: 2 }], ["Jasmine rice", 150, "g"], ["Avocados", 1, "", { takes: 1 }], ["Soy sauce", 3, "tbsp"], ["Brown sugar", 1, "tbsp", { swap: [["Honey"]] }]],
     steps: [["Cook the rice.", ["Jasmine rice"], ["Cook", 15]], ["Whisk the soy sauce and brown sugar.", ["Soy sauce", "Brown sugar"]], ["Sear the salmon, then glaze it.", ["Salmon"], ["Sear", 6]], ["Slice the avocado and build the bowls.", ["Avocados"]]],
   },
   {

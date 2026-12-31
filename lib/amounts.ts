@@ -1,3 +1,5 @@
+import { unitWord } from "./units";
+
 const FRACTIONS: [number, string][] = [[0.25, "¼"], [1 / 3, "⅓"], [0.5, "½"], [2 / 3, "⅔"], [0.75, "¾"]];
 const MEASURED = new Set(["g", "ml", "kg", "l"]);
 
@@ -7,7 +9,7 @@ export function formatAmount(quantity: number | null, unit: string, scale = 1) {
   const total = quantity * scale;
   const small = unit === "kg" || unit === "l";
   const number = MEASURED.has(unit) ? String(small ? Math.round(total * 100) / 100 : Math.max(1, Math.round(total))) : withFraction(total);
-  return unit ? `${number} ${unit}` : number;
+  return unit ? `${number} ${unitWord(unit, total)}` : number;
 }
 
 function withFraction(n: number) {

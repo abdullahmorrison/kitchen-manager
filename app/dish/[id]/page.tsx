@@ -22,7 +22,7 @@ function status({ swaps, missing }: Dish["readiness"]): [text: string, color: st
 }
 
 function IngredientRow({ ingredient, scale }: { ingredient: DishIngredient; scale: number }) {
-  const { name, optional, enough, using, state } = ingredient;
+  const { name, note, optional, enough, using, state } = ingredient;
   return (
     <li className="py-px">
       <div className="flex items-center gap-2">
@@ -35,6 +35,7 @@ function IngredientRow({ ingredient, scale }: { ingredient: DishIngredient; scal
           ) : (
             name
           )}
+          {note && !using && <span className="font-wonk text-xs font-normal text-soft italic">{note}</span>}
           {optional && <span className="font-wonk text-xs font-normal text-muted italic">optional</span>}
           {!using && <StateBadge state={enough ? state : state === "have" ? "low" : state} />}
         </span>
@@ -69,8 +70,11 @@ export default async function DishPage(props: PageProps<"/dish/[id]">) {
           <Link href={`/menu?course=${dish.course}`} aria-label="Back to the menu" className={`flex size-8.5 items-center justify-center rounded-full bg-paper/92 ${dish.photo ? "absolute top-2.5 left-2.5" : "border border-line"}`}>
             <Icon name="chevron-left" size={15} />
           </Link>
+          <Link href={`/dish/${dish.id}/edit`} aria-label="Edit recipe" className="absolute top-2.5 right-2.5 flex size-8.5 items-center justify-center rounded-full bg-paper/92">
+            <Icon name="pencil" size={14} />
+          </Link>
           {dish.photo && dish.readiness.swaps.length > 0 && !dish.readiness.missing.length && (
-            <Badge icon="swap" count={dish.readiness.swaps.length} label={`${dish.readiness.swaps.length} swapped`} className="top-2.5 right-2.5 bg-gold" />
+            <Badge icon="swap" count={dish.readiness.swaps.length} label={`${dish.readiness.swaps.length} swapped`} className="top-4 right-13 bg-gold" />
           )}
         </div>
         <div className="flex items-center gap-2">

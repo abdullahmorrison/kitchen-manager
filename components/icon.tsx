@@ -1,10 +1,12 @@
 export type IconName =
+  | "camera"
   | "cart"
   | "check"
   | "chevron-left"
   | "chevron-right"
   | "clock"
   | "gear"
+  | "image"
   | "jar"
   | "minus"
   | "moon"
