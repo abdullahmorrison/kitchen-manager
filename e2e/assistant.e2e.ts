@@ -61,7 +61,7 @@ test("an assistant connects with a code from Settings, then adds to the pantry",
 });
 
 test("the assistant's door leads nowhere else, and the app's doesn't lead there", async ({ page, request }) => {
-  for (const path of ["/", "/menu", "/pantry", "/settings/assistant", "/icons/plus.svg", "/_next/static/", "/photos/turkey-chili.jpg", "/mcp/", "/%6dcp/../menu", "/_next/image?url=%2Fapple-icon.png&w=64&q=75", "/manifest.webmanifest", "/menu?_rsc=1"]) {
+  for (const path of ["/", "/live", "/menu", "/pantry", "/settings/assistant", "/icons/plus.svg", "/_next/static/", "/photos/turkey-chili.jpg", "/mcp/", "/%6dcp/../menu", "/_next/image?url=%2Fapple-icon.png&w=64&q=75", "/manifest.webmanifest", "/menu?_rsc=1"]) {
     const { status, body } = await request.get(ASSISTANT_URL + path, { maxRedirects: 0 }).then(async (r) => ({ status: r.status(), body: await r.text() }));
     expect([path, status >= 300, body.includes("Turkey")]).toEqual([path, true, false]);
   }

@@ -3,13 +3,14 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /** A panel that slides over the bottom of the screen. Tapping outside it, or Escape, closes it. */
-export function Sheet({ eyebrow, title, centered, onClose, children }: { eyebrow: string; title: string; centered?: boolean; onClose: () => void; children: ReactNode }) {
+export function Sheet({ eyebrow, title, centered, live, onClose, children }: { eyebrow: ReactNode; title: string; centered?: boolean; live?: boolean; onClose: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
   return (
     <dialog
       ref={dialog}
       aria-label={title}
+      data-live={live}
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && dialog.current.close()}
       className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] border-t border-gold/35 bg-sheet text-ink backdrop:bg-black/62"

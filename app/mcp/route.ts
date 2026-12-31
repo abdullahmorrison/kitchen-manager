@@ -7,10 +7,11 @@ import { getDb } from "@/lib/db";
 /** The kitchen, for an AI assistant. Each request stands alone, so there's nothing to keep between them. */
 export async function POST(request: Request) {
   const db = getDb();
-  if (!whoIs(db, request.headers.get("authorization"))) {
+  const assistant = whoIs(db, request.headers.get("authorization"));
+  if (!assistant) {
     return Response.json({ error: "invalid_token" }, { status: 401, headers: { "WWW-Authenticate": `Bearer resource_metadata="${addresses().about}", scope="${SCOPE}"` } });
   }
   const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-  await kitchenServer(db).connect(transport);
+  await kitchenServer(db, assistant.name).connect(transport);
   return transport.handleRequest(request);
 }

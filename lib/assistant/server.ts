@@ -1,20 +1,23 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { COURSES, dishes, items, PLACES, STATES, type State } from "@/db/schema";
-import { formatAmount } from "../amounts";
+import { COURSES, dishes, items, PLACES, STATES, type Activity, type State } from "@/db/schema";
+import { record } from "../activity";
+import { formatAmount, formatMinutes } from "../amounts";
 import { config } from "../config";
 import { finishCooking, getSteps, whatYouUsed } from "../cooking";
 import { dayOf } from "../dates";
 import type { Db, Tx } from "../db";
-import { getDish, listCourse, shopFor, type Dish } from "../dishes";
+import { getDish, listCourse, notOnList, shopFor, type Dish } from "../dishes";
 import { emptyDraft, writeAmount, type Draft, type DraftIngredient } from "../draft";
 import { KitchenError } from "../errors";
 import { knownFood } from "../foods";
 import { parseAmount } from "../ingredient-line";
 import { findItem } from "../items";
+import { dollars } from "../money";
 import { keyOf } from "../names";
-import { addItem, editItem, listPantry, removeItem, type Amount } from "../pantry";
+import { addItem, editItem, listPantry, removeItem, type Amount, type PantryItem } from "../pantry";
+import { PLACE_LABELS } from "../places";
 import { checkDraft, deleteRecipe, getDraft, saveRecipe } from "../recipes";
 import { listSections } from "../sections";
 import { addByHand, checkOff, listShopping, removeForGood, setSkipped, takeOff, uncheck } from "../shopping";
@@ -54,10 +57,30 @@ const pantryItem = (db: Tx, wanted: string) => {
 
 const amountOf = (what: { count?: number; state?: State }): Amount | undefined => (what.count !== undefined ? { count: what.count } : what.state && { state: what.state });
 
+const STATE_WORDS: Record<State, string> = { have: "Have", low: "Low", out: "Out" };
+const amountText = ({ count, unit, state }: PantryItem) => (count === null ? STATE_WORDS[state] : `${formatAmount(count, "")} ${unit}`.trim());
+
 /** The kitchen's tools. Each does its work in one go, or not at all. */
-export function kitchenServer(db: Db) {
+export function kitchenServer(db: Db, who: string) {
   const server = new McpServer({ name: "kitchen", title: config().kitchenName, version: "1.0.0" }, { instructions: INSTRUCTIONS });
   const answer = (result: unknown) => ({ content: [{ type: "text" as const, text: typeof result === "string" ? result : JSON.stringify(result) }] });
+  /** Shows it in the app if that's open, as it happens. */
+  const show = (title: string, lines: Activity["lines"], href?: string) => record(db, who, { title, lines, href });
+  const pantryLine = (item: PantryItem) => ({ emoji: item.emoji, name: item.name, detail: PLACE_LABELS[item.place], amount: amountText(item) });
+  const showDish = (title: string, id: number, parts: { ingredients?: unknown; steps?: unknown }) => {
+    const dish = getDish(db, id)!;
+    const ingredients = parts.ingredients ? dish.ingredients.map((i) => ({ emoji: i.stock.emoji, name: i.name, amount: formatAmount(i.quantity, i.unit), ...(i.note && { detail: i.note }) })) : [];
+    const steps = parts.steps ? getSteps(db, id).map((s, n) => ({ name: s.text, step: n + 1 })) : [];
+    const about = { name: dish.name, detail: [dish.course.charAt(0).toUpperCase() + dish.course.slice(1), formatMinutes(dish.minutes), `serves ${dish.servings}`, ...dish.tags.map((t) => t.name)].join(" · ") };
+    show(title, [about, ...ingredients, ...steps], `/dish/${id}`);
+  };
+  const showShopping = (title: string, names: string[], detail?: string) => {
+    const list = listShopping(db);
+    show(title, names.map((n) => {
+      const entry = list.find((s) => keyOf(s.name) === keyOf(n));
+      return { emoji: findItem(db, n)?.emoji, name: entry?.name ?? n, detail: detail ?? entry?.section, ...(entry?.priceCents && { amount: dollars(entry.priceCents) }) };
+    }), "/shopping");
+  };
   const LOOK = { readOnlyHint: true, openWorldHint: false };
   const CHANGE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
   const REMOVE = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };
@@ -87,7 +110,9 @@ export function kitchenServer(db: Db) {
         }),
       );
       const now = listPantry(db);
-      return answer({ added: [...new Set(names)].map((n) => now.find((i) => i.name === n)!).map((i) => ({ name: i.name, place: i.place, ...kept(i) })), note: "They can check and fix these at the top of the Pantry in the app." });
+      const saved = [...new Set(names)].map((n) => now.find((i) => i.name === n)!);
+      show("Add to pantry", saved.map(pantryLine), "/pantry");
+      return answer({ added: saved.map((i) => ({ name: i.name, place: i.place, ...kept(i) })), note: "They can check and fix these at the top of the Pantry in the app." });
     },
   );
 
@@ -95,6 +120,7 @@ export function kitchenServer(db: Db) {
     "update_pantry_item",
     { title: "Change something in the pantry", description: "Correct how much there is of something, or its name, place or use-by day. Only what you give changes. For \"we're out of eggs\", set the state to out.", inputSchema: { name, new_name: name.optional(), count: count.optional(), state: state.optional(), place: place.optional(), use_by: useBy.nullable().optional() }, annotations: { ...CHANGE, idempotentHint: true } },
     (change) => {
+      const before = listPantry(db);
       const id = db.transaction((tx) => {
         const item = pantryItem(tx, change.name);
         const now: Amount = item.count !== null ? { count: item.count } : { state: item.state! };
@@ -104,13 +130,18 @@ export function kitchenServer(db: Db) {
         return item.id;
       });
       const item = listPantry(db).find((i) => i.id === id);
+      const was = before.find((i) => i.id === id)!;
+      const now = item && pantryLine(item);
+      show("Change in the pantry", [now ? { ...now, detail: amountText(was) === now.amount ? now.detail : `${now.detail} · was ${amountText(was).toLowerCase()}` } : { emoji: was.emoji, name: was.name, detail: "All eaten", gone: true }], "/pantry");
       return answer(item ? { name: item.name, place: item.place, ...kept(item), use_by: item.useBy, note: item.note } : "That’s all eaten, so it’s gone from the pantry.");
     },
   );
 
-  server.registerTool("remove_from_pantry", { title: "Remove from the pantry", description: "Take things off the pantry for good, such as ones added by mistake or no longer kept. For something that ran out, use update_pantry_item so it lands on Shopping.", inputSchema: { names: z.array(name).min(1).max(100) }, annotations: REMOVE }, ({ names }) =>
-    answer({ removed: db.transaction((tx) => names.map((n) => pantryItem(tx, n)).map((item) => (removeItem(tx, item.id), item.name))) }),
-  );
+  server.registerTool("remove_from_pantry", { title: "Remove from the pantry", description: "Take things off the pantry for good, such as ones added by mistake or no longer kept. For something that ran out, use update_pantry_item so it lands on Shopping.", inputSchema: { names: z.array(name).min(1).max(100) }, annotations: REMOVE }, ({ names }) => {
+    const removed = db.transaction((tx) => names.map((n) => pantryItem(tx, n)).map((item) => (removeItem(tx, item.id), item)));
+    show("Remove from pantry", removed.map(({ emoji, name }) => ({ emoji, name, gone: true })), "/pantry");
+    return answer({ removed: removed.map((item) => item.name) });
+  });
 
   server.registerTool("list_shopping", { title: "See the shopping list", description: "What to buy, in the order the store is walked, with why it's there. Skipped things aren't needed right now.", inputSchema: {}, annotations: LOOK }, () =>
     answer({ store: config().storeName, sections: listSections(db).map((s) => s.name), items: listShopping(db).map((s) => ({ name: s.name, section: s.section, status: s.status === "open" ? "to buy" : s.status === "checked" ? "in the cart" : "skipped", why: s.reason, ...(s.priceCents !== null && { price: s.priceCents / 100 }) })) }),
@@ -128,12 +159,19 @@ export function kitchenServer(db: Db) {
           addByHand(tx, a.name, { sectionId: section?.id, priceCents: a.price === undefined ? undefined : Math.round(a.price * 100) });
         }
       });
+      showShopping("Add to Shopping", added.map((a) => a.name));
       return answer({ to_buy: listShopping(db).filter((s) => s.status === "open").map((s) => s.name) });
     },
   );
 
   server.registerTool("shop_for_dish", { title: "Shop for a dish", description: "Put everything a dish is missing on the shopping list.", inputSchema: { dish: dishName, servings: z.int().min(1).max(99).optional() }, annotations: CHANGE }, ({ dish, servings }) => {
-    db.transaction((tx) => shopFor(tx, getDish(tx, findDish(tx, dish).id, servings)!));
+    const { names, title } = db.transaction((tx) => {
+      const found = getDish(tx, findDish(tx, dish).id, servings)!;
+      const missing = notOnList(tx, found);
+      shopFor(tx, found);
+      return { names: missing, title: found.name };
+    });
+    if (names.length) showShopping(`Shop for ${title.charAt(0).toLowerCase()}${title.slice(1)}`, names);
     return answer({ to_buy: listShopping(db).filter((s) => s.status === "open").map((s) => s.name) });
   });
 
@@ -154,6 +192,8 @@ export function kitchenServer(db: Db) {
       });
       const work = { bought: checkOff, not_bought: uncheck, skip: (d: Db, id: number) => setSkipped(d, id, true), unskip: (d: Db, id: number) => setSkipped(d, id, false), take_off: takeOff, never_add: removeForGood }[change];
       for (const id of ids) work(db, id);
+      const said = { bought: "In the cart, and in the pantry", not_bought: "Back on the list", skip: "Skipped for now", unskip: "Needed after all", take_off: "Off the list", never_add: "Off the list for good" }[change];
+      showShopping("Change on Shopping", ids.map((id) => list.find((s) => s.itemId === id)!.name), said);
       return answer({ to_buy: listShopping(db).filter((s) => s.status === "open").map((s) => s.name) });
     },
   );
@@ -216,6 +256,7 @@ export function kitchenServer(db: Db) {
       finishSaving(tx, saved, given);
       return saved;
     });
+    showDish("New dish", id, given);
     return answer({ saved: summary(getDish(db, id)!) });
   });
 
@@ -226,16 +267,19 @@ export function kitchenServer(db: Db) {
       finishSaving(tx, found.id, given);
       return found.id;
     });
+    showDish("Change a dish", id, given);
     return answer({ saved: summary(getDish(db, id)!) });
   });
 
-  server.registerTool("delete_dish", { title: "Delete a dish", description: "Take a dish off the menu for good. It can't be undone.", inputSchema: { dish: dishName }, annotations: REMOVE }, ({ dish }) =>
-    answer({ deleted: db.transaction((tx) => {
+  server.registerTool("delete_dish", { title: "Delete a dish", description: "Take a dish off the menu for good. It can't be undone.", inputSchema: { dish: dishName }, annotations: REMOVE }, ({ dish }) => {
+    const deleted = db.transaction((tx) => {
       const found = findDish(tx, dish);
       deleteRecipe(tx, found.id);
       return found.name;
-    }) }),
-  );
+    });
+    show("Delete a dish", [{ name: deleted, gone: true }], "/menu");
+    return answer({ deleted });
+  });
 
   server.registerTool(
     "cooked_dish",
@@ -259,6 +303,8 @@ export function kitchenServer(db: Db) {
       }
       finishCooking(db, id, servings ?? dish.servings, { states, rating, leftovers: leftover_servings });
       const ids = new Set(used.map((u) => u.itemId));
+      const left = listPantry(db).filter((i) => ids.has(i.id)).map(pantryLine);
+      show(`Cooked ${dish.name.charAt(0).toLowerCase()}${dish.name.slice(1)}`, [...left, ...(leftover_servings ? [{ emoji: "🍲", name: "Leftovers", detail: "Fridge", amount: String(leftover_servings) }] : [])], "/pantry");
       return answer({ cooked: dish.name, now: listPantry(db).filter((i) => ids.has(i.id)).map((i) => ({ name: i.name, ...kept(i), ...(i.note && { note: i.note }) })), ...(leftover_servings && { leftovers: `${leftover_servings} in the fridge` }), today: dayOf(new Date()) });
     },
   );

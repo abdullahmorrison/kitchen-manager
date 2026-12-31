@@ -1,4 +1,4 @@
-import { expect, GUESTS_URL, test } from "./helpers";
+import { countSaves, expect, GUESTS_URL, test } from "./helpers";
 
 test("guests can look at the menu while Guest mode is on, and nothing else", async ({ page, request }) => {
   await page.goto(`${GUESTS_URL}/menu`);
@@ -7,9 +7,10 @@ test("guests can look at the menu while Guest mode is on, and nothing else", asy
   expect(await (await request.get(`${GUESTS_URL}/menu?course=dinner`)).text()).not.toContain("Lemon garlic chicken");
 
   await page.goto("/settings");
+  const saves = countSaves(page);
   await page.getByText("Guest mode").click();
   await expect(page.getByRole("switch")).toBeChecked();
-  await page.waitForLoadState("networkidle");
+  await expect.poll(saves).toBe(1);
 
   await page.goto(`${GUESTS_URL}/menu?course=dinner`);
   await expect(page.getByRole("link", { name: "Add a dish" })).toBeHidden();
@@ -20,7 +21,7 @@ test("guests can look at the menu while Guest mode is on, and nothing else", asy
   await expect(page.getByRole("link", { name: "Cooking mode" })).toBeHidden();
   await page.getByRole("link", { name: "More servings" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Chicken thighs" })).toContainText("6");
-  for (const path of ["/pantry", "/settings", "/add", "/dish/1/edit", "/dish/1/done"]) expect((await request.get(GUESTS_URL + path)).status()).toBe(404);
+  for (const path of ["/pantry", "/live", "/settings", "/add", "/dish/1/edit", "/dish/1/done"]) expect((await request.get(GUESTS_URL + path)).status()).toBe(404);
   expect((await request.post(`${GUESTS_URL}/menu`, { data: "[]" })).status()).toBe(404);
 });
 

@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Noto_Emoji } from "next/font/google";
-import { RefreshOnReturn } from "@/components/refresh-on-return";
+import { Live } from "@/components/live";
 import { config } from "@/lib/config";
+import { door } from "@/lib/doors";
 import "./globals.css";
 
 // Geist for the interface, Fraunces for names and notes.
@@ -29,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="font-sans">
         <div className="mx-auto flex min-h-dvh max-w-lg flex-col pt-[env(safe-area-inset-top)]">
           {children}
-          <RefreshOnReturn />
+          {door() === "home" && <Live />}
         </div>
       </body>
     </html>

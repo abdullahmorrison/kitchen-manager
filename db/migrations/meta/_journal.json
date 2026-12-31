@@ -64,6 +64,13 @@
       "when": 1798656598928,
       "tag": "0008_stable_refresh",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798656698317,
+      "tag": "0009_activity",
+      "breakpoints": true
     }
   ]
 }
